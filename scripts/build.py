@@ -1,0 +1,211 @@
+"""Build the website into the dist/ folder.
+
+It reads the settings in config/site.toml, the data the fetch scripts saved
+in data/, and Wesley's own words in content/, then fills in the templates.
+
+    python scripts/build.py              # build the site into dist/
+    python -m http.server -d dist        # then open http://localhost:8000
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import html
+import re
+import shutil
+from datetime import datetime
+from pathlib import Path
+from typing import Any
+
+from jinja2 import Environment, FileSystemLoader
+
+from common import CONFIG_PATH, DATA_DIR, ROOT, load_config, load_json, now_iso
+
+TEMPLATES = ROOT / "templates"
+STATIC = ROOT / "static"
+CONTENT = ROOT / "content"
+DIST = ROOT / "dist"
+SOURCE_URL = "https://github.com/roderickwesanderson-max/roderickwesanderson-max.github.io"
+
+MODES = ("ascii", "dots")
+PALETTES = ("bone", "red", "cyan", "paper")
+
+# The emblem above the name. It only uses box-drawing characters, which every
+# monospace font lines up, so it looks the same everywhere.
+SIGIL = "\n".join(
+    [
+        "             │",
+        "    ┌───┬────┼────┬───┐",
+        "    o   │    │    │   o",
+        "        └──┐ │ ┌──┘",
+        "           ├─┼─┤",
+        "    ·······│ o │·······",
+        "           └─┬─┘",
+        "             │",
+    ]
+)
+
+NOTE = re.compile(r"<!--.*?-->", re.S)  # the instructions note at the top of bio.md
+LINK = re.compile(r"\[([^\]]+)\]\((https?://[^)\s]+)\)")  # [text](https://...)
+
+
+def render_bio(text: str) -> str:
+    """Turn content/bio.md into simple, safe HTML: paragraphs and [text](link) links.
+
+    Everything else shows exactly as written. html.escape() makes sure that
+    characters like < and & can never break the page.
+    """
+    text = NOTE.sub("", text).strip()
+    if not text:
+        return ""
+    paragraphs = [part.strip() for part in re.split(r"\n\s*\n", text) if part.strip()]
+    out = []
+    for paragraph in paragraphs:
+        safe = html.escape(paragraph)
+        safe = LINK.sub(lambda m: f'<a href="{m.group(2)}">{m.group(1)}</a>', safe)
+        out.append("<p>" + safe.replace("\n", "<br>") + "</p>")
+    return "\n".join(out)
+
+
+def file_version(path: Path) -> str:
+    """A short fingerprint of a file, so browsers fetch the new copy after a change."""
+    return hashlib.sha1(path.read_bytes()).hexdigest()[:10]
+
+
+def stars(rating: int) -> str:
+    """4 -> '★★★★☆'"""
+    rating = max(0, min(5, int(rating or 0)))
+    return "★" * rating + "☆" * (5 - rating)
+
+
+def readable_time(iso: str) -> str:
+    """'2026-12-19T22:48:00+00:00' -> '2026-12-19 22:48 UTC'"""
+    try:
+        return datetime.fromisoformat(iso).strftime("%Y-%m-%d %H:%M UTC")
+    except ValueError:
+        return iso
+
+
+def collect(config: dict[str, Any], data_dir: Path, content_dir: Path) -> dict[str, Any]:
+    """Gather everything the templates need into one dictionary."""
+    github = load_json(data_dir / "github.json", {}) or {}
+    goodreads = load_json(data_dir / "goodreads.json", {}) or {}
+    spotify = load_json(data_dir / "spotify.json", {}) or {}
+
+    site = {
+        "name": "Wesley",
+        "title": "Wesley",
+        "description": "",
+        "url": "https://roderickwesanderson-max.github.io",
+        **config.get("site", {}),
+    }
+    site["url"] = site["url"].rstrip("/")
+
+    art = config.get("art", {})
+    art = {
+        "mode": art.get("mode") if art.get("mode") in MODES else "ascii",
+        "palette": art.get("palette") if art.get("palette") in PALETTES else "bone",
+        "seed": int(art.get("seed", 7)),
+    }
+
+    links = [
+        {"label": label, "url": url}
+        for label, url in config.get("links", {}).items()
+        if isinstance(url, str) and url.startswith("https://")
+    ]
+
+    # Which sections show up, and their numbers ([01], [02], ...).
+    order = []
+    users = config.get("github", {}).get("users", [])
+    if users:
+        order.append("building")
+    if goodreads.get("currently_reading") or goodreads.get("read"):
+        order.append("reading")
+    if spotify.get("items"):
+        order.append("listening")
+    nums = {key: f"{number:02d}" for number, key in enumerate(order, start=1)}
+
+    fetched = [d["fetched_at"] for d in (github, goodreads, spotify) if d.get("fetched_at")]
+    updated = max(fetched) if fetched else now_iso()
+
+    bio_file = content_dir / "bio.md"
+    bio = render_bio(bio_file.read_text(encoding="utf-8")) if bio_file.exists() else ""
+
+    return {
+        "site": site,
+        "art": art,
+        "links": links,
+        "bio": bio,
+        "sigil": SIGIL,
+        "nums": nums,
+        "repos": github.get("repos", []),
+        "github_profile": f"https://github.com/{users[0]}" if users else "",
+        "reading": goodreads.get("currently_reading", []),
+        "finished": goodreads.get("read", []),
+        "goodreads_profile": config.get("goodreads", {}).get("profile_url", ""),
+        "spotify_items": spotify.get("items", []),
+        "updated_iso": updated,
+        "updated_label": readable_time(updated),
+        "source_url": SOURCE_URL,
+    }
+
+
+def build(
+    data_dir: Path = DATA_DIR,
+    out_dir: Path = DIST,
+    config_path: Path = CONFIG_PATH,
+    content_dir: Path = CONTENT,
+) -> Path:
+    """Build the whole site into `out_dir` and return that folder."""
+    config = load_config(config_path)
+    context = collect(config, data_dir, content_dir)
+
+    # Start from an empty folder so deleted files don't linger.
+    if out_dir.exists():
+        shutil.rmtree(out_dir)
+    out_dir.mkdir(parents=True)
+    shutil.copytree(STATIC, out_dir / "static")
+    if (data_dir / "media").exists():
+        shutil.copytree(data_dir / "media", out_dir / "media")
+
+    env = Environment(
+        loader=FileSystemLoader(TEMPLATES),
+        autoescape=True,  # escape <, >, & in all data, so nothing can break the page
+        trim_blocks=True,
+        lstrip_blocks=True,
+    )
+    env.filters["day"] = lambda value: (value or "")[:10]
+    env.filters["stars"] = stars
+    env.globals["asset"] = lambda path: f"/static/{path}?v={file_version(STATIC / path)}"
+
+    for page in ("index", "404"):
+        html_text = env.get_template(f"{page}.html.j2").render(**context)
+        (out_dir / f"{page}.html").write_text(html_text, encoding="utf-8")
+
+    url = context["site"]["url"]
+    (out_dir / "robots.txt").write_text(
+        f"User-agent: *\nAllow: /\nSitemap: {url}/sitemap.xml\n", encoding="utf-8"
+    )
+    (out_dir / "sitemap.xml").write_text(
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+        f"  <url><loc>{url}/</loc><lastmod>{context['updated_iso'][:10]}</lastmod></url>\n"
+        "</urlset>\n",
+        encoding="utf-8",
+    )
+    (out_dir / ".nojekyll").write_text("", encoding="utf-8")  # serve files exactly as built
+    return out_dir
+
+
+def main(argv: list[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(description="Build the site into a folder.")
+    parser.add_argument("--data", type=Path, default=DATA_DIR, help="folder with the JSON data")
+    parser.add_argument("--out", type=Path, default=DIST, help="folder to build into")
+    args = parser.parse_args(argv)
+    out = build(data_dir=args.data, out_dir=args.out)
+    print(f"Built the site into {out}")
+
+
+if __name__ == "__main__":
+    main()

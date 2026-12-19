@@ -1,0 +1,37 @@
+{
+  "fetched_at": "2026-12-19T22:23:00+00:00",
+  "currently_reading": [
+    {
+      "id": "1003",
+      "title": "The Odyssey",
+      "author": "Homer",
+      "url": "https://www.goodreads.com/book/show/1003",
+      "rating": 0,
+      "read_at": "",
+      "added_at": "2026-12-01",
+      "cover": ""
+    }
+  ],
+  "read": [
+    {
+      "id": "1001",
+      "title": "Meditations",
+      "author": "Marcus Aurelius",
+      "url": "https://www.goodreads.com/book/show/1001",
+      "rating": 5,
+      "read_at": "2026-11-02",
+      "added_at": "2026-10-01",
+      "cover": ""
+    },
+    {
+      "id": "1002",
+      "title": "Frankenstein",
+      "author": "Mary Shelley",
+      "url": "https://www.goodreads.com/book/show/1002",
+      "rating": 4,
+      "read_at": "",
+      "added_at": "2026-08-15",
+      "cover": ""
+    }
+  ]
+}

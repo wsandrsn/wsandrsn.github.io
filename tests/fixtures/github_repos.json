@@ -1,0 +1,74 @@
+[
+  {
+    "name": "roderickwesanderson-max.github.io",
+    "full_name": "roderickwesanderson-max/roderickwesanderson-max.github.io",
+    "html_url": "https://github.com/roderickwesanderson-max/roderickwesanderson-max.github.io",
+    "description": "This website",
+    "language": "Python",
+    "stargazers_count": 0,
+    "pushed_at": "2026-12-19T22:00:00Z",
+    "fork": false,
+    "archived": false,
+    "private": false
+  },
+  {
+    "name": "sample-game",
+    "full_name": "example/sample-game",
+    "html_url": "https://github.com/example/sample-game",
+    "description": "A small game prototype",
+    "language": "Lua",
+    "stargazers_count": 3,
+    "pushed_at": "2026-12-12T03:00:00Z",
+    "fork": false,
+    "archived": false,
+    "private": false
+  },
+  {
+    "name": "typing-drills",
+    "full_name": "example/typing-drills",
+    "html_url": "https://github.com/example/typing-drills",
+    "description": "Practice typing real code",
+    "language": "JavaScript",
+    "stargazers_count": 1,
+    "pushed_at": "2026-12-15T18:30:00Z",
+    "fork": false,
+    "archived": false,
+    "private": false
+  },
+  {
+    "name": "some-fork",
+    "full_name": "example/some-fork",
+    "html_url": "https://github.com/example/some-fork",
+    "description": "Someone else's project",
+    "language": "Go",
+    "stargazers_count": 0,
+    "pushed_at": "2026-12-18T10:00:00Z",
+    "fork": true,
+    "archived": false,
+    "private": false
+  },
+  {
+    "name": "old-project",
+    "full_name": "example/old-project",
+    "html_url": "https://github.com/example/old-project",
+    "description": "Retired",
+    "language": "C",
+    "stargazers_count": 0,
+    "pushed_at": "2025-01-01T00:00:00Z",
+    "fork": false,
+    "archived": true,
+    "private": false
+  },
+  {
+    "name": "notes",
+    "full_name": "example/notes",
+    "html_url": "https://github.com/example/notes",
+    "description": null,
+    "language": null,
+    "stargazers_count": 0,
+    "pushed_at": "2026-11-01T00:00:00Z",
+    "fork": false,
+    "archived": false,
+    "private": false
+  }
+]

@@ -1,0 +1,123 @@
+{% extends "layout.html.j2" %}
+
+{% block scripts %}
+{% if spotify_items %}
+  <script src="{{ asset('js/spotify.js') }}" defer></script>
+{% endif %}
+{% endblock %}
+
+{% block body %}
+  <header class="masthead">
+    <div class="plate">
+      <pre class="sigil" aria-hidden="true">{{ sigil }}</pre>
+      <h1 class="name">{{ site.name }}<span class="cursor" aria-hidden="true">_</span></h1>
+{% if bio %}
+      <div class="bio">{{ bio | safe }}</div>
+{% endif %}
+{% if links %}
+      <nav aria-label="Elsewhere">
+        <ul class="links">
+{% for link in links %}
+          <li><a href="{{ link.url }}" rel="me">[ {{ link.label }} ]</a></li>
+{% endfor %}
+        </ul>
+      </nav>
+{% endif %}
+    </div>
+    <p class="hint" aria-hidden="true">scroll</p>
+  </header>
+
+  <main id="main">
+{% if "building" in nums %}
+    <section class="panel" id="building" aria-labelledby="building-title">
+      <h2 class="panel-title" id="building-title"><span class="num" aria-hidden="true">[{{ nums.building }}]</span> Building</h2>
+{% if repos %}
+      <ul class="repos">
+{% for repo in repos %}
+        <li class="repo">
+          <a class="repo-name" href="{{ repo.url }}">{{ repo.name }}</a>
+{% if repo.description %}
+          <p class="repo-desc">{{ repo.description }}</p>
+{% endif %}
+          <p class="meta">{% if repo.language %}{{ repo.language }} · {% endif %}{% if repo.stars %}★ {{ repo.stars }} · {% endif %}pushed {{ repo.pushed_at | day }}</p>
+        </li>
+{% endfor %}
+      </ul>
+{% else %}
+      <p class="empty">No public repos yet.</p>
+{% endif %}
+{% if github_profile %}
+      <p class="more"><a href="{{ github_profile }}">more on GitHub</a></p>
+{% endif %}
+    </section>
+{% endif %}
+
+{% if "reading" in nums %}
+    <section class="panel" id="reading" aria-labelledby="reading-title">
+      <h2 class="panel-title" id="reading-title"><span class="num" aria-hidden="true">[{{ nums.reading }}]</span> Reading</h2>
+{% if reading %}
+      <h3 class="sub">now</h3>
+      <ul class="books">
+{% for book in reading %}
+        <li class="book">
+{% if book.cover %}
+          <img class="cover" src="/{{ book.cover }}" alt="" width="48" height="72" loading="lazy" decoding="async">
+{% endif %}
+          <div>
+            <a href="{{ book.url }}">{{ book.title }}</a>
+            <p class="meta">{{ book.author }}</p>
+          </div>
+        </li>
+{% endfor %}
+      </ul>
+{% endif %}
+{% if finished %}
+      <h3 class="sub">finished</h3>
+      <ul class="finished">
+{% for book in finished %}
+        <li>
+          <a href="{{ book.url }}">{{ book.title }}</a>
+          <span class="meta">{{ book.author }}{% if book.rating %} · <span aria-hidden="true">{{ book.rating | stars }}</span><span class="sr-only">{{ book.rating }} out of 5 stars</span>{% endif %}{% if book.read_at %} · {{ book.read_at }}{% endif %}</span>
+        </li>
+{% endfor %}
+      </ul>
+{% endif %}
+{% if goodreads_profile %}
+      <p class="more"><a href="{{ goodreads_profile }}">more on Goodreads</a></p>
+{% endif %}
+    </section>
+{% endif %}
+
+{% if "listening" in nums %}
+    <section class="panel" id="listening" aria-labelledby="listening-title">
+      <h2 class="panel-title" id="listening-title"><span class="num" aria-hidden="true">[{{ nums.listening }}]</span> Listening</h2>
+      <ul class="spotify">
+{% for item in spotify_items %}
+        <li class="spotify-card" data-spotify-kind="{{ item.kind }}" data-spotify-id="{{ item.id }}" data-spotify-title="{{ item.title }}">
+          <div class="spotify-row">
+{% if item.thumb %}
+            <img class="thumb" src="/{{ item.thumb }}" alt="" width="64" height="64" loading="lazy" decoding="async">
+{% endif %}
+            <div>
+              <a href="{{ item.url }}">{{ item.title }}</a>
+              <p class="meta">{{ item.kind }} on Spotify</p>
+              <button type="button" class="button play" hidden>play here</button>
+            </div>
+          </div>
+        </li>
+{% endfor %}
+      </ul>
+    </section>
+{% endif %}
+  </main>
+
+  <footer class="footer">
+    <p>updated <time datetime="{{ updated_iso }}">{{ updated_label }}</time></p>
+    <div class="controls" hidden>
+      <button type="button" class="button" data-toggle="mode">art: <span data-label="mode">{{ art.mode }}</span></button>
+      <button type="button" class="button" data-toggle="palette">ink: <span data-label="palette">{{ art.palette }}</span></button>
+      <button type="button" class="button" data-toggle="motion">motion: <span data-label="motion">on</span></button>
+    </div>
+    <p><a href="{{ source_url }}">source</a></p>
+  </footer>
+{% endblock %}

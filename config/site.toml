@@ -1,0 +1,40 @@
+# Every setting for the site lives in this file.
+# Edit it right on GitHub (open the file, click the pencil, then "Commit changes").
+# The site rebuilds itself about a minute after you commit.
+
+[site]
+name = "Wesley"                                   # the big name at the top of the page
+title = "Wesley"                                  # the browser tab title
+description = "Building, reading, listening."     # shown in search results and link previews
+url = "https://roderickwesanderson-max.github.io"
+
+# The links under your name, in this order. Leave one blank ("") to hide it.
+[links]
+github = "https://github.com/roderickwesanderson-max"
+goodreads = ""
+spotify = ""
+
+[github]
+# Whose public repos show in the "Building" section. You can list more than one account,
+# for example: users = ["roderickwesanderson-max", "RodA1104"]
+users = ["roderickwesanderson-max"]
+hide = ["roderickwesanderson-max.github.io"]      # repos to keep off the page (this site is hidden by default)
+max_repos = 6
+
+[goodreads]
+# Paste your Goodreads profile link here to turn on the "Reading" section.
+# It looks like https://www.goodreads.com/user/show/12345678-yourname
+# Your profile has to be public for this to work.
+profile_url = ""
+hide = []          # book titles (or Goodreads book IDs) to keep off the page
+max_read = 8       # how many finished books to show
+
+[spotify]
+# Paste playlist, album or track links here to turn on the "Listening" section, like:
+# playlists = ["https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M"]
+playlists = []
+
+[art]
+mode = "ascii"     # "ascii" (characters) or "dots" (grid pixels)
+palette = "bone"   # "bone", "red", "cyan" or "paper"
+seed = 7           # change this number for a different composition

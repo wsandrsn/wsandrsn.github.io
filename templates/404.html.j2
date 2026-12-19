@@ -1,0 +1,14 @@
+{% extends "layout.html.j2" %}
+
+{% block title %}Signal lost · {{ site.title }}{% endblock %}
+
+{% block body %}
+  <main id="main" class="lost">
+    <div class="plate">
+      <pre class="sigil" aria-hidden="true">{{ sigil }}</pre>
+      <h1 class="name">404<span class="cursor" aria-hidden="true">_</span></h1>
+      <p>Nothing lives at this address.</p>
+      <p><a href="/">[ back to the hub ]</a></p>
+    </div>
+  </main>
+{% endblock %}

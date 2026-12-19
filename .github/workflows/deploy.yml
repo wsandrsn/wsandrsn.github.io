@@ -1,0 +1,85 @@
+name: Build and deploy
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "23 */6 * * *" # every 6 hours (UTC), at minute 23 to dodge the busy top of the hour
+  workflow_dispatch: # adds a "Run workflow" button on the Actions tab
+
+permissions:
+  contents: write # lets the run save refreshed data back to the repo
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      # Each fetch keeps the old data if its website has a bad day,
+      # and continue-on-error means even a crash can't stop the deploy.
+      - name: Fetch GitHub repos
+        run: python scripts/fetch_github.py
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        continue-on-error: true
+
+      - name: Fetch Goodreads shelves
+        run: python scripts/fetch_goodreads.py
+        continue-on-error: true
+
+      - name: Fetch Spotify details
+        run: python scripts/fetch_spotify.py
+        continue-on-error: true
+
+      - name: Keep the schedule alive
+        run: python scripts/heartbeat.py
+        continue-on-error: true
+
+      - name: Save refreshed data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data
+          if git diff --cached --quiet; then
+            echo "No new data."
+          else
+            git commit -m "data: refresh feeds"
+            git push origin HEAD:main || echo "::warning::Couldn't save the refreshed data this time; the next run will."
+          fi
+
+      - name: Run tests
+        run: python -m pytest -q
+
+      - name: Build the site
+        run: python scripts/build.py
+
+      - uses: actions/configure-pages@v6
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
