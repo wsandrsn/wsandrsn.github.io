@@ -3,8 +3,8 @@
 # The site rebuilds itself about a minute after you commit.
 
 [site]
-name = "Wesley"                                   # the big name at the top of the page
-title = "Wesley"                                  # the browser tab title
+name = "Wes A."                                   # the name at the top of the page
+title = "Wes A."                                  # the browser tab title
 description = "Building, reading, listening."     # shown in search results and link previews
 url = "https://roderickwesanderson-max.github.io"
 
@@ -12,7 +12,7 @@ url = "https://roderickwesanderson-max.github.io"
 # Leave one blank ("") to hide it.
 [links]
 github = "https://github.com/roderickwesanderson-max"
-goodreads = ""
+goodreads = "https://www.goodreads.com/user/show/183505101-wes-a"
 spotify = "https://open.spotify.com/user/22gjzobiktbvlgqt57awygeii"
 
 [github]

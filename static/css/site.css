@@ -193,12 +193,11 @@ button:focus-visible {
 
 .name {
   margin: 0;
-  font-size: clamp(2.2rem, 9vw, 5rem);
-  line-height: 1.05;
-  font-weight: 700;
-  letter-spacing: 0.3em;
-  padding-left: 0.3em; /* balances the letter spacing after the last letter */
-  text-transform: uppercase;
+  font-size: clamp(1.6rem, 6vw, 2.4rem);
+  line-height: 1.2;
+  font-weight: 400;
+  letter-spacing: 0.14em;
+  padding-left: 0.14em; /* balances the letter spacing after the last letter */
 }
 
 .cursor {

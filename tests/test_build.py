@@ -23,7 +23,8 @@ def test_floating_tiles_without_the_extra_link(monkeypatch, tmp_path):
     monkeypatch.delenv("SITE_EXTRA", raising=False)
     out = build.build(data_dir=tmp_path / "no-data", out_dir=tmp_path / "dist")
     page = (out / "index.html").read_text(encoding="utf-8")
-    assert page.count('class="floater floater-link"') == 2  # github + spotify from the config
+    configured = [url for url in build.load_config()["links"].values() if url.startswith("https://")]
+    assert page.count('class="floater floater-link"') == len(configured)  # one floating tile per link
     values = re.findall(r'class="floater floater-image floater-[a-z]+" data-k="([^"]+)"', page)
     assert len(values) == len(list(build.FLOAT_DIR.glob("*.svg")))
     key = (7 * 7 + 13) & 0xFF
