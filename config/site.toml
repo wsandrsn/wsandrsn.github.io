@@ -8,11 +8,12 @@ title = "Wesley"                                  # the browser tab title
 description = "Building, reading, listening."     # shown in search results and link previews
 url = "https://roderickwesanderson-max.github.io"
 
-# The links under your name, in this order. Leave one blank ("") to hide it.
+# Your links. Each one floats around the background as a small tappable icon.
+# Leave one blank ("") to hide it.
 [links]
 github = "https://github.com/roderickwesanderson-max"
 goodreads = ""
-spotify = ""
+spotify = "https://open.spotify.com/user/22gjzobiktbvlgqt57awygeii"
 
 [github]
 # Whose public repos show in the "Building" section. You can list more than one account,

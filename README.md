@@ -19,7 +19,7 @@ Almost everything you'd change lives in two files. Edit them right on GitHub: op
 | To change | Edit |
 | --- | --- |
 | Your name, tab title, description | `config/site.toml` → `[site]` |
-| The links under your name | `config/site.toml` → `[links]` |
+| Your links (they float around as icons) | `config/site.toml` → `[links]` |
 | Turn on **Reading** | paste your Goodreads profile link into `[goodreads] profile_url` (the profile must be public) |
 | Turn on **Listening** | add Spotify playlist, album or track links to `[spotify] playlists` |
 | Hide a repo or a book | the `hide` lists in `[github]` and `[goodreads]` |
@@ -31,6 +31,8 @@ Visitors can also switch the art style, the colors and the motion with the butto
 ## The art
 
 `static/js/art.js` draws everything in code; no images are involved. It splits the window into a grid of character cells, plots a scene into it (blueprint geometry, circuit traces, thorned spires, a sunburst and a drifting texture field), and a small WebGL shader turns each cell into a character or a dot every frame. Live effects: current running along the circuits, sparks on the spire tips, glitch tears with color fringing, a scanner sweep, and a lens that scrambles characters around the cursor. Clicking empty space sends a burst through the circuits.
+
+On top of the art, `static/js/float.js` scatters your links (as simple icons with a label) and a set of original line drawings (`static/img/float/`) at random spots on every visit, and lets them drift. Tiles hold still under a finger or mouse so they're easy to tap. To add a drawing, drop another SVG file into that folder; to remove one, delete it.
 
 It's built to be considerate:
 
@@ -69,6 +71,8 @@ design/VISION.md        the design direction, in your words
 templates/              the page templates (Jinja2)
 static/css/site.css     the styles
 static/js/art.js        the moving ASCII art
+static/js/float.js      the floating links and drawings
+static/img/             the drawings and link icons (original SVGs)
 static/js/spotify.js    loads Spotify's player only after a click
 scripts/                build.py and the fetch scripts (Python)
 data/                   data the fetch scripts saved (automatic)

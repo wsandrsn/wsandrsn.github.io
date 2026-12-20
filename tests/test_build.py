@@ -1,8 +1,47 @@
+import base64
+import re
 from pathlib import Path
 
 import build
 
 FIXTURES = Path(__file__).parent / "fixtures"
+
+
+def unscramble(text: str, key: int) -> str:
+    """The same steps static/js/float.js uses, written in Python."""
+    raw = base64.urlsafe_b64decode(text + "=" * ((4 - len(text) % 4) % 4))
+    return build.scramble(raw, key).decode()
+
+
+def test_encoded_link_round_trips_and_hides_the_text():
+    encoded = build.encode_link("https://example.com/somewhere", key=60)
+    assert "example" not in encoded
+    assert unscramble(encoded, key=60) == "https://example.com/somewhere"
+
+
+def test_floating_tiles_without_the_extra_link(monkeypatch, tmp_path):
+    monkeypatch.delenv("SITE_EXTRA", raising=False)
+    out = build.build(data_dir=tmp_path / "no-data", out_dir=tmp_path / "dist")
+    page = (out / "index.html").read_text(encoding="utf-8")
+    assert page.count('class="floater floater-link"') == 2  # github + spotify from the config
+    values = re.findall(r'class="floater floater-image floater-[a-z]+" data-k="([^"]+)"', page)
+    assert len(values) == len(list(build.FLOAT_DIR.glob("*.svg")))
+    key = (7 * 7 + 13) & 0xFF
+    for value in values:  # every drawing carries a decoy that leads nowhere
+        try:
+            assert not unscramble(value, key).startswith("https://")
+        except UnicodeDecodeError:
+            pass
+
+
+def test_extra_link_rides_on_one_drawing(monkeypatch, tmp_path):
+    monkeypatch.setenv("SITE_EXTRA", "https://example.com/hidden")
+    out = build.build(data_dir=tmp_path / "no-data", out_dir=tmp_path / "dist")
+    page = (out / "index.html").read_text(encoding="utf-8")
+    assert "example.com" not in page  # never readable as plain text
+    match = re.search(r'floater-dusk" data-k="([^"]+)"', page)
+    assert match
+    assert unscramble(match.group(1), (7 * 7 + 13) & 0xFF) == "https://example.com/hidden"
 
 
 def test_bio_escapes_html_and_makes_links():

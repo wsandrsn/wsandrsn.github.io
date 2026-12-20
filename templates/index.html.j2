@@ -1,27 +1,32 @@
 {% extends "layout.html.j2" %}
 
 {% block scripts %}
+  <script src="{{ asset('js/float.js') }}" defer></script>
 {% if spotify_items %}
   <script src="{{ asset('js/spotify.js') }}" defer></script>
 {% endif %}
 {% endblock %}
 
 {% block body %}
+  <nav class="floaters" aria-label="Elsewhere">
+{% for tile in floaters %}
+{% if tile.kind == "link" %}
+    <a class="floater floater-link" href="{{ tile.url }}" rel="me">
+      <span class="floater-icon" aria-hidden="true">{{ tile.svg | safe }}</span>
+      <span class="floater-label">{{ tile.label }}</span>
+    </a>
+{% else %}
+    <span class="floater floater-image floater-{{ tile.name }}" data-k="{{ tile.k }}" aria-hidden="true">{{ tile.svg | safe }}</span>
+{% endif %}
+{% endfor %}
+  </nav>
+
   <header class="masthead">
     <div class="plate">
       <pre class="sigil" aria-hidden="true">{{ sigil }}</pre>
       <h1 class="name">{{ site.name }}<span class="cursor" aria-hidden="true">_</span></h1>
 {% if bio %}
       <div class="bio">{{ bio | safe }}</div>
-{% endif %}
-{% if links %}
-      <nav aria-label="Elsewhere">
-        <ul class="links">
-{% for link in links %}
-          <li><a href="{{ link.url }}" rel="me">[ {{ link.label }} ]</a></li>
-{% endfor %}
-        </ul>
-      </nav>
 {% endif %}
     </div>
     <p class="hint" aria-hidden="true">scroll</p>

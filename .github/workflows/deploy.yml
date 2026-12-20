@@ -67,6 +67,8 @@ jobs:
 
       - name: Build the site
         run: python scripts/build.py
+        env:
+          SITE_EXTRA: ${{ secrets.SITE_EXTRA }} # optional; stays out of the repo
 
       - uses: actions/configure-pages@v6
 

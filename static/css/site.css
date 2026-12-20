@@ -165,10 +165,12 @@ button:focus-visible {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 4rem 1.25rem 4.5rem;
+  padding: max(4rem, env(safe-area-inset-top)) 1.25rem max(4.5rem, env(safe-area-inset-bottom));
+  pointer-events: none; /* lets taps reach the floating links behind the empty space */
 }
 
 .plate {
+  pointer-events: auto;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -220,21 +222,6 @@ button:focus-visible {
   margin: 0 0 0.6rem;
 }
 
-.links {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0.5rem 1.2rem;
-}
-
-.links a {
-  text-decoration: none;
-  letter-spacing: 0.08em;
-}
-
 .hint {
   position: absolute;
   bottom: 1.4rem;
@@ -256,9 +243,11 @@ main {
   padding: 0 1.25rem 2rem;
   display: grid;
   gap: 2.75rem;
+  pointer-events: none; /* the gaps between panels let taps through to the floaters */
 }
 
 .panel {
+  pointer-events: auto;
   position: relative;
   background: var(--panel);
   border: 1px solid var(--rule);
@@ -454,6 +443,108 @@ main {
 
 .controls[hidden] {
   display: none;
+}
+
+/* ---------- floating links and drawings ---------- */
+
+/* Without JavaScript, the links simply sit in a row at the top of the page. */
+.floaters {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem 1.5rem;
+  padding: max(1rem, env(safe-area-inset-top)) 1rem 0;
+}
+
+.floater {
+  color: var(--fg);
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+
+.floater-image {
+  display: none;
+}
+
+/* float.js adds .is-floating and moves every tile around. */
+.floaters.is-floating {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  display: block;
+  padding: 0;
+  pointer-events: none;
+}
+
+.floaters.is-floating .floater {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: auto;
+  will-change: transform;
+}
+
+.floaters.is-floating .floater-image {
+  display: block;
+}
+
+.floater-link {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 64px;
+  padding: 0.7rem 0.8rem;
+  text-decoration: none;
+  /* a soft halo of background color keeps the label readable over the art */
+  background: radial-gradient(closest-side, var(--bg) 35%, transparent);
+}
+
+.floater-link:hover {
+  background: radial-gradient(closest-side, var(--bg) 35%, transparent);
+  color: var(--accent);
+}
+
+.floater-icon svg {
+  display: block;
+  width: 36px;
+  height: 36px;
+  filter: drop-shadow(0 0 6px var(--bg));
+}
+
+.floater-label {
+  font-size: 0.7rem;
+  letter-spacing: 0.25em;
+  text-shadow: 0 0 6px var(--bg), 0 0 2px var(--bg);
+}
+
+.floater-image {
+  width: 92px;
+  opacity: 0.85;
+  filter: drop-shadow(0 0 8px var(--bg));
+}
+
+.floater-image svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.floater-circuit { width: 80px; }
+.floater-plate { width: 104px; }
+.floater-spires { width: 86px; }
+.floater-dusk { width: 96px; }
+.floater-eye { width: 90px; }
+.floater-curl { width: 78px; }
+.floater-nodes { width: 70px; }
+
+@media (max-width: 600px) {
+  .floater-image { width: 70px; }
+  .floater-plate { width: 82px; }
+  .floater-dusk { width: 76px; }
 }
 
 /* ---------- 404 ---------- */

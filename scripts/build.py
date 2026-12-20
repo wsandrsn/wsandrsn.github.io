@@ -10,9 +10,12 @@ in data/, and Wesley's own words in content/, then fills in the templates.
 from __future__ import annotations
 
 import argparse
+import base64
 import hashlib
 import html
+import os
 import re
+import secrets
 import shutil
 from datetime import datetime
 from pathlib import Path
@@ -30,6 +33,13 @@ SOURCE_URL = "https://github.com/roderickwesanderson-max/roderickwesanderson-max
 
 MODES = ("ascii", "dots")
 PALETTES = ("bone", "red", "cyan", "paper")
+
+# Floating tiles: each link in [links] gets a simple icon (generic shapes, not
+# the companies' logos), and every drawing in static/img/float/ drifts around too.
+FLOAT_DIR = STATIC / "img" / "float"
+ICON_DIR = STATIC / "img" / "icons"
+LINK_ICONS = {"github": "code", "goodreads": "book", "spotify": "wave"}
+EXTRA_IMAGE = "dusk"  # the drawing that can carry the optional extra link
 
 # The emblem above the name. It only uses box-drawing characters, which every
 # monospace font lines up, so it looks the same everywhere.
@@ -77,6 +87,45 @@ def stars(rating: int) -> str:
     """4 -> '★★★★☆'"""
     rating = max(0, min(5, int(rating or 0)))
     return "★" * rating + "☆" * (5 - rating)
+
+
+def scramble(data: bytes, key: int) -> bytes:
+    """Mix each byte with a key. Doing it twice gives back the original bytes."""
+    return bytes(b ^ ((key + 31 * i) & 0xFF) for i, b in enumerate(data))
+
+
+def encode_link(url: str, key: int) -> str:
+    """Scramble a link so it isn't readable as plain text in the page."""
+    return base64.urlsafe_b64encode(scramble(url.encode(), key)).decode().rstrip("=")
+
+
+def decoy(length: int) -> str:
+    """Random text that looks just like an encoded link but leads nowhere."""
+    return base64.urlsafe_b64encode(secrets.token_bytes(length)).decode().rstrip("=")
+
+
+def build_floaters(links: list[dict[str, str]], seed: int) -> list[dict[str, str]]:
+    """The tiles that drift around the background: links first, then drawings.
+
+    The optional extra link comes from the SITE_EXTRA environment variable (a
+    GitHub secret), so it never appears in the repo. Every drawing carries an
+    encoded value of the same length, so the real one doesn't stand out.
+    """
+    tiles = []
+    for link in links:
+        icon = LINK_ICONS.get(link["label"], "code")
+        svg = (ICON_DIR / f"{icon}.svg").read_text(encoding="utf-8").strip()
+        tiles.append({"kind": "link", "label": link["label"], "url": link["url"], "svg": svg})
+
+    extra = os.environ.get("SITE_EXTRA", "").strip()
+    key = (seed * 7 + 13) & 0xFF
+    real = encode_link(extra, key) if extra.startswith("https://") else ""
+    length = len(extra.encode()) if real else 40
+    for path in sorted(FLOAT_DIR.glob("*.svg")):
+        value = real if (real and path.stem == EXTRA_IMAGE) else decoy(length)
+        svg = path.read_text(encoding="utf-8").strip()
+        tiles.append({"kind": "image", "name": path.stem, "svg": svg, "k": value})
+    return tiles
 
 
 def readable_time(iso: str) -> str:
@@ -136,6 +185,7 @@ def collect(config: dict[str, Any], data_dir: Path, content_dir: Path) -> dict[s
         "site": site,
         "art": art,
         "links": links,
+        "floaters": build_floaters(links, art["seed"]),
         "bio": bio,
         "sigil": SIGIL,
         "nums": nums,
