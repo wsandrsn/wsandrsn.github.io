@@ -23,6 +23,8 @@
       frame.allow = "autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture";
       button.hidden = true;
       if (card.classList.contains("listen-single")) {
+        const row = card.querySelector(".listen-row");
+        if (row) row.classList.remove("is-interactive");
         card.append(frame);
       } else {
         button.after(frame);
@@ -41,6 +43,7 @@
         row.classList.add("is-interactive");
         row.addEventListener("click", (event) => {
           if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+          if (card.querySelector(".spotify-frame")) return;
           event.preventDefault();
           loadPlayer();
         });
