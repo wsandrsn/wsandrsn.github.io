@@ -120,9 +120,11 @@ export function sizeBook(book, source) {
   const ratio = clamp(rawRatio, 0.58, 0.82);
 
   const stageW = stageEl.clientWidth || 320;
-  const stageH = stageEl.clientHeight || 300;
+  const pageH = stageEl.parentElement?.clientHeight || window.innerHeight || 600;
+  const stacked = window.innerWidth < 720;
+  const availH = stacked ? Math.round(pageH * 0.56) : pageH - 36;
   const maxW = clamp(stageW - 68, 96, 224);
-  const maxH = clamp(stageH - 36, 120, 326);
+  const maxH = clamp(availH, 120, 326);
 
   let h = maxH;
   let w = h * ratio;
