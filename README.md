@@ -1,6 +1,6 @@
 # Wesley's hub
 
-The code behind **https://roderickwesanderson-max.github.io**: one page that pulls together GitHub, Goodreads and Spotify, over a moving ASCII art layer.
+The code behind **https://wsandrsn.github.io**: one page that pulls together GitHub, Goodreads and Spotify, over a moving ASCII art layer.
 
 ## How it works
 

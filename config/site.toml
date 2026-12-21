@@ -6,20 +6,20 @@
 name = "Wes A."                                   # the name at the top of the page
 title = "Wes A."                                  # the browser tab title
 description = "Building, reading, listening."     # shown in search results and link previews
-url = "https://roderickwesanderson-max.github.io"
+url = "https://wsandrsn.github.io"
 
 # Your links. Each one floats around the background as a small tappable icon.
 # Leave one blank ("") to hide it.
 [links]
-github = "https://github.com/roderickwesanderson-max"
+github = "https://github.com/wsandrsn"
 goodreads = "https://www.goodreads.com/wesandrsn"
 spotify = "https://open.spotify.com/user/22gjzobiktbvlgqt57awygeii"
 
 [github]
 # Whose public repos show in the "Building" section. You can list more than one account,
-# for example: users = ["roderickwesanderson-max", "RodA1104"]
-users = ["roderickwesanderson-max"]
-hide = ["roderickwesanderson-max.github.io"]      # repos to keep off the page (this site is hidden by default)
+# for example: users = ["wsandrsn", "RodA1104"]
+users = ["wsandrsn"]
+hide = ["wsandrsn.github.io"]      # repos to keep off the page (this site is hidden by default)
 max_repos = 6
 
 [goodreads]

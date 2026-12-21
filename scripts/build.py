@@ -29,7 +29,7 @@ TEMPLATES = ROOT / "templates"
 STATIC = ROOT / "static"
 CONTENT = ROOT / "content"
 DIST = ROOT / "dist"
-SOURCE_URL = "https://github.com/roderickwesanderson-max/roderickwesanderson-max.github.io"
+SOURCE_URL = "https://github.com/wsandrsn/wsandrsn.github.io"
 
 MODES = ("ascii", "dots")
 PALETTES = ("bone", "red", "cyan", "paper")
@@ -148,7 +148,7 @@ def collect(config: dict[str, Any], data_dir: Path, content_dir: Path) -> dict[s
         "name": "Wesley",
         "title": "Wesley",
         "description": "",
-        "url": "https://roderickwesanderson-max.github.io",
+        "url": "https://wsandrsn.github.io",
         **config.get("site", {}),
     }
     site["url"] = site["url"].rstrip("/")

@@ -11,11 +11,11 @@ def sample_repos():
 
 
 def test_skips_forks_archived_and_hidden_repos():
-    repos = fetch_github.pick_repos(sample_repos(), hide=["roderickwesanderson-max.github.io"], limit=10)
+    repos = fetch_github.pick_repos(sample_repos(), hide=["wsandrsn.github.io"], limit=10)
     names = [repo["name"] for repo in repos]
     assert "some-fork" not in names
     assert "old-project" not in names
-    assert "roderickwesanderson-max.github.io" not in names
+    assert "wsandrsn.github.io" not in names
     assert names == ["typing-drills", "sample-game", "notes"]
 
 

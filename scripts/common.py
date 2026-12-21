@@ -24,7 +24,7 @@ MEDIA_DIR = DATA_DIR / "media"  # downloaded book covers and playlist art
 # Websites like Goodreads ask automated visitors to say who they are.
 USER_AGENT = (
     "wesley-personal-hub/1.0 "
-    "(+https://github.com/roderickwesanderson-max/roderickwesanderson-max.github.io)"
+    "(+https://github.com/wsandrsn/wsandrsn.github.io)"
 )
 REQUEST_TIMEOUT = 20  # seconds to wait before giving up on a website
 MAX_DOWNLOAD_BYTES = 3_000_000  # never save an "image" bigger than 3 MB
