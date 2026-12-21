@@ -1,0 +1,488 @@
+# A short, neutral summary for each book on the shelf, keyed by Goodreads book id.
+# summary: written by Claude from what each book is known for. It shows under 'about'.
+# note: your own take, in your words. When it's filled in, it shows first, under 'my take'.
+
+["259203770"]
+title = "TouchDesigner Fundamentals 01"
+summary = "A beginner's guide to TouchDesigner, the node-based tool for real-time visuals and interactive installations. Santini, a longtime TouchDesigner teacher, explains the core operator families, such as CHOPs for signals and TOPs for images, and why you'd reach for one operator over another."
+note = ""
+
+["57196550"]
+title = "The Programmer's Brain"
+summary = "Uses cognitive science to explain how programmers read, understand and write code, from how memory copes with unfamiliar code to how to learn a new language faster. It turns that research into practical techniques for reading code, naming things and onboarding."
+note = ""
+
+["2229333"]
+title = "The Psychology of Computer Programming"
+summary = "An early classic on programming as human work. Weinberg studies programmers as individuals, groups and organizations, and argues for 'egoless programming', where code is shared and reviewed openly instead of defended as personal property."
+note = ""
+
+["249367847"]
+title = "Coding Roblox Games Made Easy"
+summary = "A hands-on guide to making games in Roblox Studio with Luau, from scripting basics to building, publishing and earning from your own games. This edition brings AI tools and analytics into the workflow."
+note = ""
+
+["2140100"]
+title = "Algebra"
+summary = "A short algebra book by the mathematician Israel Gelfand, written with Alexander Shen for students of his correspondence school. It builds algebra from first principles through problems, from arithmetic and polynomials to equations and inequalities."
+note = ""
+
+["204377"]
+title = "A Layman's Guide to Psychiatry and Psychoanalysis"
+summary = "Eric Berne's plain-language introduction to how the mind develops and goes wrong, covering normal growth, neuroses, psychoses and the main treatments, with Freudian psychoanalysis at the center. Berne later created transactional analysis."
+note = ""
+
+["246856649"]
+title = "The Collision: What AI Does to Us"
+summary = "MIT Sloan professor Eric So looks at how AI is reshaping memory, judgment, learning and attention. He argues people are splitting into those who use AI to think better and those who use it instead of thinking, and gives ways to keep your own skills sharp."
+note = ""
+
+["530415"]
+title = "The Art of Doing Science and Engineering"
+summary = "Based on Hamming's course at the Naval Postgraduate School, it is about how to do great work, not just technical facts. It mixes the history of computing, coding theory and simulation with lessons on vision, style and choosing important problems, ending with his talk 'You and Your Research'."
+note = ""
+
+["345095"]
+title = "The Evolving Self"
+summary = "Kegan describes development as a lifelong process of meaning-making, in which people repeatedly outgrow the way they made sense of themselves and the world. He maps a series of stages, each a new balance between self and other, and what the transitions between them feel like."
+note = ""
+
+["13525945"]
+title = "So Good They Can't Ignore You"
+summary = "Newport argues that 'follow your passion' is bad career advice. Passion tends to follow mastery, so the better plan is to build rare and valuable skills, which he calls career capital, and trade them for autonomy and meaningful work."
+note = ""
+
+["25744928"]
+title = "Deep Work"
+summary = "Newport makes the case that the ability to focus without distraction on hard tasks is becoming both rare and valuable. He offers rules for building it: schedule deep work, embrace boredom, quit social media that doesn't pay off, and cut down shallow work."
+note = ""
+
+["20821092"]
+title = "Napoleon: A Life"
+summary = "A one-volume biography of Napoleon Bonaparte that draws on tens of thousands of his newly published letters. Roberts follows him from Corsica to emperor through his campaigns, reforms and fall, in a largely admiring portrait."
+note = ""
+
+["253203"]
+title = "How to Become a Straight-A Student"
+summary = "Study advice drawn from interviews with top college students. Newport shows how to get high grades while studying less: manage your time, take notes for understanding, prepare for tests efficiently and write papers in stages."
+note = ""
+
+["253197"]
+title = "How to Win at College"
+summary = "Short, practical rules for college gathered from successful students, such as starting long assignments early, getting to know professors, and going deep in a few activities instead of dabbling in many."
+note = ""
+
+["12857"]
+title = "The Gambler"
+summary = "A short novel narrated by a young tutor at a German spa town who becomes obsessed with roulette and with a woman who toys with him. Written in a rush to meet a deadline and drawn from Dostoevsky's own gambling, it shows compulsion and pride wrecking a man."
+note = ""
+
+["3406986"]
+title = "The Craft of Power"
+summary = "A study of power in organizations and politics that draws on Chinese strategic thought as well as Western history. Siu treats power as a craft, looking at how it is gained, used and kept, and what it costs the people who wield it."
+note = ""
+
+["130383"]
+title = "Neurosis and Human Growth"
+summary = "Horney argues that people naturally grow toward self-realization, and neurosis begins when they trade their real self for an idealized image. She traces what follows: the 'tyranny of the shoulds', neurotic pride, self-hate, and moving toward, against or away from others."
+note = ""
+
+["55322155"]
+title = "A Practical Guide to Breathwork"
+summary = "A hands-on guide to breathing techniques for stress, focus, sleep and well-being. Coomer explains how modern habits disrupt the way we breathe and walks through practices to retrain it."
+note = ""
+
+["82256"]
+title = "The Sovereign Individual"
+summary = "Written with William Rees-Mogg, it predicts how the information age will weaken the nation-state. The authors argue that computing, encryption and digital money will let people and capital move beyond governments' reach, shifting power to 'sovereign individuals'."
+note = ""
+
+["229458090"]
+title = "The Neurotic Character"
+summary = "Adler's early account of neurosis as a strategy: feelings of inferiority drive people to compensate by chasing a fictional goal of superiority, and their symptoms serve that goal. It laid the groundwork for his individual psychology."
+note = ""
+
+["25942786"]
+title = "The Mind Illuminated"
+summary = "A step-by-step meditation manual that combines Buddhist teaching with neuroscience. It maps progress across ten stages, from a scattered mind to stable attention, with methods for handling distraction and dullness at each stage."
+note = ""
+
+["31138556"]
+title = "Homo Deus"
+summary = "Harari asks what humanity will pursue once famine, plague and war are largely under control, and suggests immortality, happiness and godlike powers. He warns that data-driven algorithms could make humanism, and many humans, obsolete."
+note = ""
+
+["54785515"]
+title = "Four Thousand Weeks"
+summary = "Named for the length of an average human life, it is time management that starts from finitude. Burkeman argues you will never get everything done, and that accepting it frees you to choose what matters and live more fully."
+note = ""
+
+["13033022"]
+title = "The Folly of Fools"
+summary = "An evolutionary biologist's theory that we deceive ourselves in order to deceive others more convincingly. Trivers follows self-deception through biology, daily life, history, war and science."
+note = ""
+
+["18693655"]
+title = "A Mind for Numbers"
+summary = "An engineering professor who failed math as a child explains how to learn math and science. Oakley covers focused versus diffuse thinking, chunking, practicing by recall and beating procrastination."
+note = ""
+
+["10534"]
+title = "The Art of War"
+summary = "An ancient Chinese treatise on strategy in thirteen short chapters. It teaches winning through preparation, deception and knowing both yourself and your enemy, ideally without having to fight at all."
+note = ""
+
+["5752"]
+title = "The Blank Slate"
+summary = "Pinker argues against the idea that the mind is a blank slate shaped only by culture. He lays out evidence for human nature from genetics and evolution, and argues that accepting it does not threaten equality, progress or responsibility."
+note = ""
+
+["11468377"]
+title = "Thinking, Fast and Slow"
+summary = "Kahneman describes two modes of thought, a fast intuitive one and a slow deliberate one, and the biases that come from leaning on the fast one. It sums up decades of his research on judgment, loss aversion, overconfidence and happiness."
+note = ""
+
+["182107286"]
+title = "The 38 Letters from J.D. Rockefeller to His Son"
+summary = "Presented as letters of advice from John D. Rockefeller to his son about wealth, work, discipline and character. The Rockefeller Archive Center has called the book's authenticity questionable, so it reads best as motivational advice rather than history."
+note = ""
+
+["36264758"]
+title = "Declare War on Yourself"
+summary = "A blunt self-improvement book about getting your life in order. Summers argues that few people really have their act together and lays out how to change your mindset, habits and self-discipline to get there."
+note = ""
+
+["28820444"]
+title = "The Elephant in the Brain"
+summary = "Written with Robin Hanson, it argues that much of human behavior runs on hidden, self-serving motives we don't admit even to ourselves. The authors apply this to conversation, consumption, art, education, charity, medicine, religion and politics."
+note = ""
+
+["197773418"]
+title = "Slow Productivity"
+summary = "Newport proposes an alternative to busyness for knowledge workers, built on three principles: do fewer things, work at a natural pace and obsess over quality."
+note = ""
+
+["944652"]
+title = "Poor Charlie's Almanack"
+summary = "A collection of Charlie Munger's talks and thinking. It centers on his 'latticework of mental models' drawn from many fields, his talk on the psychology of human misjudgment, and his approach to investing and life."
+note = ""
+
+["157981748"]
+title = "Supercommunicators"
+summary = "Duhigg explains why some people connect so well, arguing that every conversation is one of three kinds: practical, emotional or social. Good communicators notice which kind they're in, match it and ask deeper questions."
+note = ""
+
+["148245"]
+title = "The Black Science"
+summary = "A book on mind manipulation techniques credited to ninja tradition and other historical sources. It describes ways to read, influence and deceive people, and how to guard against the same tactics."
+note = ""
+
+["41721428"]
+title = "Can't Hurt Me"
+summary = "Goggins's memoir of going from an abusive childhood and a dead-end, overweight life to Navy SEAL and ultra-endurance athlete. Each chapter ends with a challenge for the reader, built on ideas like the 40% rule and callusing the mind."
+note = ""
+
+["122765395"]
+title = "Elon Musk"
+summary = "Walter Isaacson's biography of Elon Musk, based on two years of shadowing him. It follows him from childhood in South Africa through PayPal, Tesla, SpaceX and the purchase of Twitter, along with his intensity, risk-taking and volatility."
+note = ""
+
+["49176"]
+title = "Games People Play"
+summary = "Berne's popular book on transactional analysis. He describes the Parent, Adult and Child ego states and catalogs the 'games' people play: repeated social patterns with hidden motives and predictable payoffs."
+note = ""
+
+["55120630"]
+title = "The Comfort Crisis"
+summary = "Easter argues that modern comfort has made people less healthy and less happy. Drawing on a month-long hunting trip in the Alaskan Arctic and the research behind it, he makes the case for boredom, hunger, cold, hard physical challenges and thinking about death."
+note = ""
+
+["56990809"]
+title = "Whole Brain Living"
+summary = "The neuroanatomist known for writing about her own stroke describes four 'characters' in the brain, the thinking and emotional parts of each hemisphere. She offers the 'Brain Huddle' as a way to notice which one is in charge and choose."
+note = ""
+
+["2761"]
+title = "The Denial of Death"
+summary = "Becker argues that the fear of death drives much of human behavior. People build 'immortality projects' such as cultures, religions and achievements to deny mortality, and these heroic projects can turn destructive. It won the Pulitzer Prize."
+note = ""
+
+["25666050"]
+title = "Algorithms to Live By"
+summary = "Written with Tom Griffiths, it applies ideas from computer science to everyday decisions: when to stop looking, when to explore or exploit, how to sort, cache and schedule, and what game theory says about cooperation."
+note = ""
+
+["151751"]
+title = "Thank You for Arguing"
+summary = "A guide to rhetoric, the art of persuasion, from Aristotle onward. Heinrichs explains ethos, pathos and logos, picking the right tense for an argument and spotting fallacies, with everyday and pop-culture examples."
+note = ""
+
+["43183121"]
+title = "The Science of Storytelling"
+summary = "Storr uses psychology and neuroscience to explain why stories grip us. He argues that good stories are built around a flawed character whose mistaken view of the world gets tested and changed."
+note = ""
+
+["6346975"]
+title = "Moonwalking with Einstein"
+summary = "A journalist covering the U.S. Memory Championship trains with memory champions for a year and ends up winning it. Along the way he explains the history and science of memory and techniques like the memory palace."
+note = ""
+
+["5129"]
+title = "Brave New World"
+summary = "A dystopian novel set in a future World State where people are engineered, conditioned and kept content with pleasure and the drug soma. Following the few who don't fit in, it asks what is lost when stability and comfort replace freedom and truth."
+note = ""
+
+["955045"]
+title = "Against the Odds"
+summary = "James Dyson's autobiography about inventing the bagless vacuum cleaner. He describes thousands of prototypes, years of rejection by manufacturers and battles over patents before he built his own company."
+note = ""
+
+["18770267"]
+title = "Make It Stick"
+summary = "Learning research for students and teachers, by Peter Brown with Henry Roediger and Mark McDaniel. It shows that rereading and cramming feel productive but fade, while retrieval practice, spacing, interleaving and effortful study build lasting learning."
+note = ""
+
+["12414734"]
+title = "The Epigenetics Revolution"
+summary = "An introduction to epigenetics: how chemical marks on DNA switch genes on and off without changing the genetic code. Carey explains how this shapes development and cell identity and how it relates to diseases such as cancer."
+note = ""
+
+["848882"]
+title = "Thick Face, Black Heart"
+summary = "Draws on Asian philosophy and strategy to argue for a mindset that pairs a thick face, indifference to others' opinions, with a black heart, the willingness to act ruthlessly when needed, to succeed in business and life."
+note = ""
+
+["41881472"]
+title = "The Psychology of Money"
+summary = "Short stories about how people really behave with money. Housel argues that doing well with money depends more on behavior, patience and humility than on intelligence, and that knowing what's 'enough' is the hardest part."
+note = ""
+
+["294035"]
+title = "Frames of Mind"
+summary = "Gardner's theory of multiple intelligences: linguistic, logical-mathematical, spatial, musical, bodily-kinesthetic, interpersonal and intrapersonal. He argues that intelligence is not a single general ability measured by IQ."
+note = ""
+
+["1252"]
+title = "Lincoln on Leadership"
+summary = "Looks at how Abraham Lincoln led through the Civil War and draws lessons for leaders: get out among your people, persuade rather than coerce, delegate, and keep a clear vision."
+note = ""
+
+["868424"]
+title = "The Vimalakirti Sutra"
+summary = "A Mahayana Buddhist scripture about Vimalakirti, a wealthy layman whose wisdom outshines the Buddha's own disciples. Feigning illness, he receives visitors and teaches nonduality, most famously answering a question about it with silence."
+note = ""
+
+["60965426"]
+title = "The Creative Act"
+summary = "The music producer's reflections on creativity as a way of being. In short chapters, Rubin describes paying attention, staying open and serving the work rather than your ego."
+note = ""
+
+["39330937"]
+title = "The Laws of Human Nature"
+summary = "Greene catalogs the hidden forces behind human behavior, including irrationality, narcissism, envy, conformity and aggression, through historical examples, and how to recognize them in others and in yourself."
+note = ""
+
+["91781"]
+title = "King, Warrior, Magician, Lover"
+summary = "Written with Douglas Gillette, it takes a Jungian view of mature masculinity. The authors describe four archetypes, their immature and shadow forms, and how men can draw on them in a healthy way."
+note = ""
+
+["11910902"]
+title = "The Challenger Sale"
+summary = "Based on a study of thousands of sales reps, it argues that the top performers are 'Challengers' who teach customers something new, tailor the message and take control of the conversation, rather than relationship builders."
+note = ""
+
+["40230101"]
+title = "The Mamba Mentality"
+summary = "Kobe Bryant on how he approached basketball, from preparation, film study and training to injuries and the mental side of the game, paired with photographs by Andrew D. Bernstein."
+note = ""
+
+["12969593"]
+title = "Steve Jobs: The Man Who Thought Different"
+summary = "A biography of Steve Jobs for younger readers, from his adoption and childhood through founding Apple, being pushed out, NeXT and Pixar, and his return to make the iPod and iPhone."
+note = ""
+
+["17607"]
+title = "All About Love"
+summary = "hooks argues that love is not just a feeling but an action and a choice, made of care, commitment, trust, knowledge, responsibility and respect. She critiques how our culture teaches lovelessness and calls for a love ethic."
+note = ""
+
+["615570"]
+title = "The Artist's Way"
+summary = "A 12-week program for recovering creativity. Its core tools are morning pages, three pages of longhand writing every morning, and the artist date, a weekly solo outing to feed your imagination."
+note = ""
+
+["43306206"]
+title = "The Courage to Be Disliked"
+summary = "A dialogue between a philosopher and a young man about Adlerian psychology, by Ichiro Kishimi and Fumitake Koga. It argues that past trauma doesn't determine us, all problems are interpersonal, and freedom means separating your tasks from other people's and accepting being disliked."
+note = ""
+
+["8702816"]
+title = "Neuroethics: An Introduction with Readings"
+summary = "An anthology of key readings on the ethical questions raised by brain science, such as cognitive enhancement, brain imaging and privacy, free will and responsibility, and what makes a person, introduced by Farah."
+note = ""
+
+["6454477"]
+title = "The Red Book: Liber Novus"
+summary = "Jung's private record of his visions and active imagination from 1913 to around 1930, written in calligraphy with his own paintings. It is the source of many ideas in his later psychology and wasn't published until 2009."
+note = ""
+
+["30317415"]
+title = "Stealing Fire"
+summary = "Written with Jamie Wheal, it follows people and organizations chasing altered states like flow to perform better, from Navy SEALs to Silicon Valley. The authors explore four drivers: psychology, neurobiology, pharmacology and technology."
+note = ""
+
+["36064445"]
+title = "Skin in the Game"
+summary = "Taleb argues that people who make decisions should bear their consequences. He shows how the lack of skin in the game creates hidden risks and unfairness in business, politics, science and everyday life."
+note = ""
+
+["13530973"]
+title = "Antifragile"
+summary = "Taleb introduces the idea of things that gain from volatility and stress rather than just surviving them. He applies it to health, economics, politics and decision-making, and warns against making systems fragile by over-optimizing them."
+note = ""
+
+["56199402"]
+title = "Read People Like a Book"
+summary = "A practical guide to reading others through body language, facial expressions, personality frameworks and behavior, so you can understand and predict how people feel and act."
+note = ""
+
+["31170723"]
+title = "Behave"
+summary = "Sapolsky explains a behavior by looking at its causes across time, from the neurons that fired a second before to hormones, childhood, genes, culture and evolution. It is a wide tour of the biology behind our best and worst behavior."
+note = ""
+
+["54898389"]
+title = "The Almanack of Naval Ravikant"
+summary = "Eric Jorgenson collects Naval Ravikant's ideas on building wealth through specific knowledge, leverage and judgment, and on happiness as a skill you can learn."
+note = ""
+
+["3828902"]
+title = "Thinking in Systems"
+summary = "A primer on systems thinking: stocks, flows, feedback loops and delays. Meadows explains why systems behave in surprising ways and where to find the leverage points that change them."
+note = ""
+
+["44014921"]
+title = "Dark Psychology"
+summary = "Explains the manipulation, persuasion and deception tactics associated with 'dark' personalities, and how to recognize and defend against them."
+note = ""
+
+["56380463"]
+title = "Dark Psychology and Manipulation"
+summary = "Describes covert emotional manipulation techniques, how manipulators use them, and how to spot them and protect yourself."
+note = ""
+
+["28862"]
+title = "The Prince"
+summary = "Machiavelli's handbook for rulers on gaining and keeping power. It argues that effective rulers must sometimes act against conventional morality, and that if you can't be both, it is safer to be feared than loved."
+note = ""
+
+["956297"]
+title = "Trance-Formations"
+summary = "Taken from seminars by John Grinder and Richard Bandler, the founders of neuro-linguistic programming. It presents their model of hypnosis, with techniques for inducing trance and using it to create change."
+note = ""
+
+["79424"]
+title = "The Way of the Superior Man"
+summary = "A spiritual guide for men about purpose, women, intimacy and sexuality, built around masculine and feminine energy. Deida urges men to live with integrity and put their deepest purpose first."
+note = ""
+
+["9068044"]
+title = "Social Engineering"
+summary = "A guide to the human side of hacking: how attackers gather information and use pretexts, rapport and influence to get people to reveal secrets or grant access, and how to defend against it."
+note = ""
+
+["36613747"]
+title = "How to Change Your Mind"
+summary = "Pollan tells the history of psychedelic research, its suppression and its revival, and tries psychedelics himself. He looks at their potential to treat depression, addiction and fear of death, and what they suggest about consciousness."
+note = ""
+
+["155981"]
+title = "Psycho-Cybernetics"
+summary = "A plastic surgeon noticed that many patients' self-image didn't change along with their faces. Maltz argues that self-image sets the limits of what we achieve, and that the mind works like a goal-seeking mechanism you can retrain through visualization."
+note = ""
+
+["77265004"]
+title = "The Iliad"
+summary = "The epic of the Trojan War's final weeks, centered on the rage of Achilles: his quarrel with Agamemnon, his withdrawal from battle, the death of Patroclus and his killing of Hector."
+note = ""
+
+["7108725"]
+title = "Start with Why"
+summary = "Sinek argues that inspiring leaders and companies communicate from the inside out, starting with why they do something before how and what. He calls this the Golden Circle."
+note = ""
+
+["29238799"]
+title = "Pre-Suasion"
+summary = "Cialdini shows that what happens just before a request shapes how people respond. By directing attention beforehand, you can make people receptive to a message before it is even delivered."
+note = ""
+
+["23014006"]
+title = "Money: Master the Game"
+summary = "A personal finance guide built on interviews with well-known investors. Robbins lays out steps toward financial freedom: save automatically, understand fees, invest in low-cost index funds and allocate assets carefully."
+note = ""
+
+["59446181"]
+title = "How to Stay Smart in a Smart World"
+summary = "Gigerenzer argues that AI works well in stable, well-defined situations but not in uncertain ones, where human judgment still wins. He explains how to stay in control of technology instead of being steered by it."
+note = ""
+
+["40958"]
+title = "The Art of Innovation"
+summary = "IDEO's general manager describes how the design firm innovates: watching how people actually behave, brainstorming, prototyping quickly and building 'hot teams'."
+note = ""
+
+["51893"]
+title = "Thus Spoke Zarathustra"
+summary = "A philosophical novel in which the prophet Zarathustra comes down from the mountains after the death of God to teach the Übermensch, the will to power and eternal recurrence."
+note = ""
+
+["40549476"]
+title = "This Is Marketing"
+summary = "Godin argues that marketing means serving a specific group of people, the smallest viable audience, by understanding their worldview and creating change for them, not hype."
+note = ""
+
+["6125587"]
+title = "Who's Got Your Back"
+summary = "Ferrazzi argues that success comes from a few deep, trusting 'lifeline' relationships, and explains how to build them through generosity, vulnerability, candor and accountability."
+note = ""
+
+["122933326"]
+title = "The Personal MBA"
+summary = "A self-education guide to the fundamentals of business. Kaufman distills value creation, marketing, sales, finance, systems and human psychology into a set of mental models."
+note = ""
+
+["6486483"]
+title = "Emotional Intelligence 2.0"
+summary = "A short guide to four emotional intelligence skills, self-awareness, self-management, social awareness and relationship management, with strategies for each and a code for an online assessment."
+note = ""
+
+["31823677"]
+title = "Tools of Titans"
+summary = "Tactics, routines and habits collected from guests on Tim Ferriss's podcast, organized into three sections: healthy, wealthy and wise."
+note = ""
+
+["53642699"]
+title = "The Mountain Is You"
+summary = "Wiest treats self-sabotage as a way of meeting unmet needs, and shows how to understand it through emotional intelligence and turn it into self-mastery."
+note = ""
+
+["1321134"]
+title = "The Book of the Cosmos"
+summary = "An anthology of writing about the universe, from ancient Greek thinkers through Copernicus, Galileo and Newton to Einstein and Hawking, with short introductions to each piece."
+note = ""
+
+["28815"]
+title = "Influence"
+summary = "Cialdini's classic on the psychology of persuasion. He describes six principles, reciprocity, commitment and consistency, social proof, liking, authority and scarcity, and how professionals use them to win compliance."
+note = ""
+
+["4865"]
+title = "How to Win Friends and Influence People"
+summary = "Carnegie's classic guide to dealing with people: don't criticize, take a real interest in others, remember names, let others do the talking and make people feel important."
+note = ""
+
+["23929658"]
+title = "Reality Transurfing Steps I-V"
+summary = "A Russian esoteric self-help series. Zeland describes reality as a space of variations you can move through by lowering 'importance', avoiding 'pendulums' (systems that feed on your attention) and aligning heart and mind to choose your life track."
+note = ""
