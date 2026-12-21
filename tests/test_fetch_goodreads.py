@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 
 import fetch_goodreads
@@ -45,3 +46,41 @@ def test_placeholder_covers_are_skipped(tmp_path, monkeypatch):
     used = fetch_goodreads.attach_covers(books)
     assert used == set()
     assert books[0]["cover"] == ""
+
+
+def test_one_failing_shelf_does_not_hold_back_the_other(tmp_path, monkeypatch, capsys):
+    feed = (FIXTURES / "goodreads_read.xml").read_text(encoding="utf-8")
+
+    class Reply:
+        text = feed
+
+    def fake_get(url):
+        if "currently-reading" in url:
+            raise RuntimeError("404 Client Error: Not Found")
+        return Reply()
+
+    output = tmp_path / "goodreads.json"
+    output.write_text(
+        json.dumps({"currently_reading": [{"id": "9", "title": "Kept", "cover": "media/cover-9.jpg"}], "read": []}),
+        encoding="utf-8",
+    )
+    kept = {}
+    monkeypatch.setattr(fetch_goodreads, "OUTPUT", output)
+    monkeypatch.setattr(fetch_goodreads, "MEDIA_DIR", tmp_path)
+    monkeypatch.setattr(fetch_goodreads, "http_get", fake_get)
+    monkeypatch.setattr(fetch_goodreads, "download", lambda url, path: False)
+    monkeypatch.setattr(fetch_goodreads, "prune_media", lambda prefix, keep: kept.update(keep=keep))
+    monkeypatch.setattr(
+        fetch_goodreads,
+        "load_config",
+        lambda: {"goodreads": {"profile_url": "https://www.goodreads.com/review/list/1?shelf=read"}},
+    )
+
+    fetch_goodreads.main()
+
+    saved = json.loads(output.read_text(encoding="utf-8"))
+    assert {book["title"] for book in saved["read"]} == {"Meditations", "Frankenstein", "The Odyssey"}
+    assert [book["title"] for book in saved["currently_reading"]] == ["Kept"]  # last good copy stays
+    assert "cover-9.jpg" in kept["keep"]  # its cover isn't deleted
+    printed = capsys.readouterr()
+    assert "currently-reading" in printed.out + printed.err

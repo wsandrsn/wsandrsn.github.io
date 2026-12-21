@@ -14,6 +14,7 @@ import hashlib
 import re
 import xml.etree.ElementTree as ET
 from email.utils import parsedate_to_datetime
+from pathlib import Path
 from typing import Any
 
 from common import (
@@ -22,6 +23,7 @@ from common import (
     download,
     http_get,
     load_config,
+    load_json,
     prune_media,
     remove_file,
     save_if_changed,
@@ -31,6 +33,7 @@ from common import (
 OUTPUT = DATA_DIR / "goodreads.json"
 FEED = "https://www.goodreads.com/review/list_rss/{user_id}?shelf={shelf}"
 COVER_PREFIX = "cover-"
+SHELVES = {"currently-reading": "currently_reading", "read": "read"}  # Goodreads shelf: key in the JSON
 
 
 def user_id_from_url(profile_url: str) -> str | None:
@@ -117,23 +120,38 @@ def main() -> None:
         return
 
     hide = settings.get("hide", [])
-    try:
-        shelves = {
-            shelf: parse_feed(http_get(FEED.format(user_id=user_id, shelf=shelf)).text)
-            for shelf in ("currently-reading", "read")
-        }
-    except Exception as error:  # Goodreads down, profile private, unexpected format...
-        warn(f"Goodreads fetch failed, so the previous data stays: {error}")
-        return
+    previous = load_json(OUTPUT, default={}) or {}
+    result: dict[str, list[dict[str, Any]]] = {}
+    used: set[str] = set()
+    failed = []
+    # Each shelf is fetched on its own, so one bad shelf can't hold back the other.
+    for shelf, key in SHELVES.items():
+        try:
+            books = parse_feed(http_get(FEED.format(user_id=user_id, shelf=shelf)).text)
+        except Exception as error:  # Goodreads down, profile private, unexpected format...
+            failed.append(f"{shelf} ({error})")
+            books = previous.get(key, [])  # keep what this shelf showed last time
+            used |= {Path(book["cover"]).name for book in books if book.get("cover")}
+            result[key] = books
+            continue
+        books = [book for book in books if not is_hidden(book, hide)]
+        if shelf == "read":
+            books.sort(key=lambda book: book["read_at"] or book["added_at"], reverse=True)
+            books = books[: settings.get("max_read", 8)]
+        used |= attach_covers(books)
+        result[key] = books
 
-    reading = [book for book in shelves["currently-reading"] if not is_hidden(book, hide)]
-    finished = [book for book in shelves["read"] if not is_hidden(book, hide)]
-    finished.sort(key=lambda book: book["read_at"] or book["added_at"], reverse=True)
-    finished = finished[: settings.get("max_read", 8)]
+    if failed:
+        warn(
+            "Goodreads: couldn't read " + "; ".join(failed)
+            + ". A 404 usually means the profile isn't set to be visible to anyone."
+        )
+    if len(failed) == len(SHELVES):
+        return  # nothing new came back, so the previous data stays as it is
 
-    used = attach_covers(reading + finished)
     prune_media(COVER_PREFIX, keep=used)
-    changed = save_if_changed(OUTPUT, {"currently_reading": reading, "read": finished})
+    changed = save_if_changed(OUTPUT, result)
+    reading, finished = result["currently_reading"], result["read"]
     print(
         f"Goodreads: {len(reading)} reading, {len(finished)} finished "
         f"({'saved' if changed else 'no changes'})."
