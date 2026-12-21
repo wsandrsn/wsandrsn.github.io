@@ -60,7 +60,7 @@ These two files turn your books and repos into things the page can draw. They ru
 - **Honest numbers**: `blueprint_numbers()` counts books read, repos, and pages read this year. A book only counts toward this year's pages if it has a date read in this year; nothing is guessed.
 - **`shelf.json`**: `build.py` writes the whole shelf to `dist/shelf.json` with `json.dumps()`, ready for the shelf view to load when it opens.
 
-`fetch_goodreads.py` also changed: a book Open Library has no cover for gets a `cover_tried` date and is asked about again a week later (`due_for_lookup()` subtracts two `date`s to count days), and the title search now looks at the first 5 results for one that has a cover.
+`fetch_goodreads.py` also changed: a book Open Library has no cover for gets a `cover_tried` date and is asked about again a week later (`due_for_lookup()` subtracts two `date`s to count days), and the title search now looks at the first 5 results for one with the same title (`same_title()`) and a cover.
 
 ## 8. `tests/`: checking your work
 

@@ -49,7 +49,7 @@ def test_covers_by_isbn_then_by_search(tmp_path, monkeypatch):
             return {"docs": self.docs}
 
     def fake_get(url):
-        return Reply([{"cover_i": 42}] if "Frankenstein" in url else [])
+        return Reply([{"title": "Frankenstein", "cover_i": 42}] if "Frankenstein" in url else [])
 
     monkeypatch.setattr(fetch_goodreads, "download", fake_download)
     monkeypatch.setattr(fetch_goodreads, "http_get", fake_get)
@@ -104,11 +104,23 @@ def test_old_misses_are_tried_again(tmp_path, monkeypatch):
 def test_search_skips_results_without_a_cover(monkeypatch):
     class Reply:
         def json(self):
-            return {"docs": [{"title": "no cover"}, {"cover_i": 11161281}, {"cover_i": 1}]}
+            return {
+                "docs": [
+                    {"title": "Thus Spoke Zarathustra"},
+                    {"title": "Beyond Good and Evil", "cover_i": 1},  # same author, another book
+                    {"title": "Thus Spoke Zarathustra: (illustrated)", "cover_i": 11161281},
+                ]
+            }
 
     monkeypatch.setattr(fetch_goodreads, "http_get", lambda url: Reply())
     book = {"title": "Thus Spoke Zarathustra", "author": "Friedrich Nietzsche"}
     assert fetch_goodreads.cover_id_from_search(book) == "11161281"
+    assert fetch_goodreads.cover_id_from_search({"title": "Dune", "author": "A"}) is None
+
+
+def test_same_title():
+    assert fetch_goodreads.same_title("Thus Spoke Zarathustra", "thus spoke  zarathustra!")
+    assert not fetch_goodreads.same_title("Dune Messiah", "Dune")
 
 
 def test_lookups_are_capped_and_hidden_books_dropped(tmp_path, monkeypatch):

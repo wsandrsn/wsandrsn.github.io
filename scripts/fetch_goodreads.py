@@ -67,18 +67,29 @@ def search_title(title: str) -> str:
     return title.split(":")[0].strip()
 
 
+def same_title(first: str, second: str) -> bool:
+    """'Thus Spoke Zarathustra' matches 'thus spoke zarathustra!' but not 'Dune Messiah' for 'Dune'.
+
+    Only letters and digits count, so case, punctuation and spacing don't matter.
+    """
+
+    def letters(text: str) -> str:
+        return "".join(char for char in text.lower() if char.isalnum())
+
+    return letters(first) == letters(second)
+
+
 def cover_id_from_search(book: dict[str, Any]) -> str | None:
     """Ask Open Library's search for the book's cover number, by title and author."""
-    query = urlencode(
-        {"title": search_title(book["title"]), "author": book["author"], "fields": "cover_i", "limit": SEARCH_RESULTS}
-    )
+    title = search_title(book["title"])
+    query = urlencode({"title": title, "author": book["author"], "fields": "cover_i,title", "limit": SEARCH_RESULTS})
     try:
         docs = http_get(SEARCH.format(query=query)).json().get("docs", [])
     except Exception as error:  # Open Library down, odd answer...
         warn(f"Open Library search failed for {book['title']}: {error}")
         return None
-    for doc in docs:  # the best match first, but only one that has a cover
-        if doc.get("cover_i"):
+    for doc in docs:  # the best match first, but only the same title (not another book by the author) with a cover
+        if doc.get("cover_i") and same_title(search_title(doc.get("title", "")), title):
             return str(doc["cover_i"])
     return None
 
