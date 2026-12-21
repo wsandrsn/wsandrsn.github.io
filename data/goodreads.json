@@ -1,5 +1,5 @@
 {
-  "fetched_at": "2026-12-21T03:24:15+00:00",
+  "fetched_at": "2026-12-21T03:25:10+00:00",
   "currently_reading": [
     {
       "id": "259203770",
@@ -14,7 +14,8 @@
       "read_at": "",
       "added_at": "2026-12-20",
       "shelves": [],
-      "cover": ""
+      "cover": "",
+      "cover_missing": true
     },
     {
       "id": "57196550",
@@ -29,7 +30,7 @@
       "read_at": "",
       "added_at": "2026-12-20",
       "shelves": [],
-      "cover": ""
+      "cover": "media/cover-57196550.jpg"
     },
     {
       "id": "2229333",
@@ -44,7 +45,7 @@
       "read_at": "",
       "added_at": "2026-12-20",
       "shelves": [],
-      "cover": ""
+      "cover": "media/cover-2229333.jpg"
     },
     {
       "id": "249367847",
@@ -59,7 +60,7 @@
       "read_at": "",
       "added_at": "2026-12-20",
       "shelves": [],
-      "cover": ""
+      "cover": "media/cover-249367847.jpg"
     },
     {
       "id": "2140100",
@@ -74,7 +75,7 @@
       "read_at": "",
       "added_at": "2026-12-20",
       "shelves": [],
-      "cover": ""
+      "cover": "media/cover-2140100.jpg"
     }
   ],
   "read": [
@@ -93,7 +94,7 @@
       "shelves": [
         "transformative"
       ],
-      "cover": ""
+      "cover": "media/cover-204377.jpg"
     },
     {
       "id": "246856649",
@@ -108,7 +109,8 @@
       "read_at": "",
       "added_at": "2026-12-16",
       "shelves": [],
-      "cover": ""
+      "cover": "",
+      "cover_missing": true
     },
     {
       "id": "530415",
@@ -123,7 +125,7 @@
       "read_at": "",
       "added_at": "2026-12-16",
       "shelves": [],
-      "cover": ""
+      "cover": "media/cover-530415.jpg"
     },
     {
       "id": "345095",
@@ -138,7 +140,7 @@
       "read_at": "",
       "added_at": "2026-11-03",
       "shelves": [],
-      "cover": ""
+      "cover": "media/cover-345095.jpg"
     },
     {
       "id": "13525945",
@@ -153,7 +155,7 @@
       "read_at": "",
       "added_at": "2026-10-28",
       "shelves": [],
-      "cover": ""
+      "cover": "media/cover-13525945.jpg"
     },
     {
       "id": "25744928",
@@ -168,7 +170,7 @@
       "read_at": "",
       "added_at": "2026-10-28",
       "shelves": [],
-      "cover": ""
+      "cover": "media/cover-25744928.jpg"
     },
     {
       "id": "20821092",
@@ -183,7 +185,7 @@
       "read_at": "",
       "added_at": "2026-10-18",
       "shelves": [],
-      "cover": ""
+      "cover": "media/cover-20821092.jpg"
     },
     {
       "id": "253203",
@@ -198,7 +200,7 @@
       "read_at": "",
       "added_at": "2026-10-18",
       "shelves": [],
-      "cover": ""
+      "cover": "media/cover-253203.jpg"
     },
     {
       "id": "253197",
@@ -213,7 +215,7 @@
       "read_at": "",
       "added_at": "2026-10-18",
       "shelves": [],
-      "cover": ""
+      "cover": "media/cover-253197.jpg"
     },
     {
       "id": "12857",
@@ -228,7 +230,7 @@
       "read_at": "",
       "added_at": "2026-08-17",
       "shelves": [],
-      "cover": ""
+      "cover": "media/cover-12857.jpg"
     },
     {
       "id": "3406986",
@@ -243,7 +245,7 @@
       "read_at": "",
       "added_at": "2026-08-08",
       "shelves": [],
-      "cover": ""
+      "cover": "media/cover-3406986.jpg"
     },
     {
       "id": "130383",
@@ -258,7 +260,7 @@
       "read_at": "",
       "added_at": "2026-07-26",
       "shelves": [],
-      "cover": ""
+      "cover": "media/cover-130383.jpg"
     },
     {
       "id": "55322155",
@@ -273,7 +275,7 @@
       "read_at": "",
       "added_at": "2026-07-16",
       "shelves": [],
-      "cover": ""
+      "cover": "media/cover-55322155.jpg"
     },
     {
       "id": "82256",
@@ -288,7 +290,7 @@
       "read_at": "",
       "added_at": "2026-07-16",
       "shelves": [],
-      "cover": ""
+      "cover": "media/cover-82256.jpg"
     },
     {
       "id": "229458090",
@@ -303,7 +305,8 @@
       "read_at": "",
       "added_at": "2026-07-11",
       "shelves": [],
-      "cover": ""
+      "cover": "",
+      "cover_missing": true
     },
     {
       "id": "25942786",
@@ -318,7 +321,7 @@
       "read_at": "",
       "added_at": "2026-07-05",
       "shelves": [],
-      "cover": ""
+      "cover": "media/cover-25942786.jpg"
     },
     {
       "id": "31138556",
@@ -333,7 +336,7 @@
       "read_at": "",
       "added_at": "2026-05-31",
       "shelves": [],
-      "cover": ""
+      "cover": "media/cover-31138556.jpg"
     },
     {
       "id": "54785515",
@@ -348,7 +351,7 @@
       "read_at": "",
       "added_at": "2026-04-23",
       "shelves": [],
-      "cover": ""
+      "cover": "media/cover-54785515.jpg"
     },
     {
       "id": "13033022",
@@ -363,7 +366,7 @@
       "read_at": "",
       "added_at": "2026-04-08",
       "shelves": [],
-      "cover": ""
+      "cover": "media/cover-13033022.jpg"
     },
     {
       "id": "18693655",
@@ -378,7 +381,7 @@
       "read_at": "",
       "added_at": "2026-02-05",
       "shelves": [],
-      "cover": ""
+      "cover": "media/cover-18693655.jpg"
     },
     {
       "id": "10534",
@@ -393,7 +396,7 @@
       "read_at": "",
       "added_at": "2026-02-05",
       "shelves": [],
-      "cover": ""
+      "cover": "media/cover-10534.jpg"
     },
     {
       "id": "5752",
@@ -408,7 +411,7 @@
       "read_at": "",
       "added_at": "2026-02-01",
       "shelves": [],
-      "cover": ""
+      "cover": "media/cover-5752.jpg"
     },
     {
       "id": "11468377",
@@ -423,7 +426,7 @@
       "read_at": "",
       "added_at": "2026-01-17",
       "shelves": [],
-      "cover": ""
+      "cover": "media/cover-11468377.jpg"
     },
     {
       "id": "182107286",
@@ -438,7 +441,7 @@
       "read_at": "",
       "added_at": "2025-12-15",
       "shelves": [],
-      "cover": ""
+      "cover": "media/cover-182107286.jpg"
     },
     {
       "id": "36264758",
@@ -453,7 +456,8 @@
       "read_at": "",
       "added_at": "2025-12-15",
       "shelves": [],
-      "cover": ""
+      "cover": "",
+      "cover_missing": true
     },
     {
       "id": "28820444",
@@ -468,7 +472,7 @@
       "read_at": "2025-12-15",
       "added_at": "2025-12-02",
       "shelves": [],
-      "cover": ""
+      "cover": "media/cover-28820444.jpg"
     },
     {
       "id": "197773418",
@@ -483,7 +487,7 @@
       "read_at": "",
       "added_at": "2025-12-15",
       "shelves": [],
-      "cover": ""
+      "cover": "media/cover-197773418.jpg"
     },
     {
       "id": "944652",
@@ -498,7 +502,7 @@
       "read_at": "",
       "added_at": "2025-12-02",
       "shelves": [],
-      "cover": ""
+      "cover": "media/cover-944652.jpg"
     },
     {
       "id": "157981748",
@@ -513,7 +517,7 @@
       "read_at": "",
       "added_at": "2025-11-29",
       "shelves": [],
-      "cover": ""
+      "cover": "media/cover-157981748.jpg"
     },
     {
       "id": "148245",
@@ -528,7 +532,7 @@
       "read_at": "",
       "added_at": "2025-11-28",
       "shelves": [],
-      "cover": ""
+      "cover": "media/cover-148245.jpg"
     },
     {
       "id": "41721428",
@@ -543,7 +547,7 @@
       "read_at": "",
       "added_at": "2025-11-23",
       "shelves": [],
-      "cover": ""
+      "cover": "media/cover-41721428.jpg"
     },
     {
       "id": "122765395",
@@ -558,7 +562,7 @@
       "read_at": "",
       "added_at": "2025-11-20",
       "shelves": [],
-      "cover": ""
+      "cover": "media/cover-122765395.jpg"
     },
     {
       "id": "49176",
@@ -573,7 +577,7 @@
       "read_at": "",
       "added_at": "2025-11-18",
       "shelves": [],
-      "cover": ""
+      "cover": "media/cover-49176.jpg"
     },
     {
       "id": "55120630",
@@ -588,7 +592,7 @@
       "read_at": "",
       "added_at": "2025-11-16",
       "shelves": [],
-      "cover": ""
+      "cover": "media/cover-55120630.jpg"
     },
     {
       "id": "56990809",
@@ -603,7 +607,7 @@
       "read_at": "",
       "added_at": "2025-11-14",
       "shelves": [],
-      "cover": ""
+      "cover": "media/cover-56990809.jpg"
     },
     {
       "id": "2761",
