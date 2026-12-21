@@ -4,6 +4,18 @@ Phase 1 is study only. Nothing here is deployed: `scripts/build.py` never reads 
 
 The one-line idea: a black gallery where an old computer desktop and a library meet, drawn from Wesley's life, now arranged as a centered link-in-bio column with the tech visuals as the strongest thing on the page.
 
+## Wesley's decision
+
+Wesley chose **Direction B (one ink)** as it stands. Later phases build B:
+
+- Spines in bone and gray from cover lightness; bone outlines, square cards, monospace name.
+- The whole shelf scrolls sideways inside the Reading card; there is no separate shelf room.
+- The open book shows its cover only as glyphs in the field, with no cover image.
+- The camera toggle stays, labeled `camera off` / `camera on`.
+- Card order under Spotify: Reading, then Building.
+- The Building card is hidden while there are no public repos (`data/github.json` empty).
+- Spines are not marked with Wesley's own Goodreads shelves, for now.
+
 ## Layout rules for every later phase
 
 Wesley's direction update (it wins over the original plan wherever they disagree). Phases 2 to 5 must follow these:
