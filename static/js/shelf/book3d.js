@@ -292,6 +292,7 @@ export function mountBook3D(stage, { onClose }) {
   let lastMoveTime = 0;
   let moved = false;
   let closingSwipe = false;
+  let suppressClickUntil = 0;
 
   stageEl.addEventListener("pointerdown", (event) => {
     if (!active || event.button > 0) return;
@@ -352,6 +353,7 @@ export function mountBook3D(stage, { onClose }) {
   const finishDrag = (event) => {
     if (!dragging || event.pointerId !== pointerId) return;
     dragging = false;
+    suppressClickUntil = performance.now() + 400;
     try {
       stageEl.releasePointerCapture(pointerId);
     } catch {
@@ -386,6 +388,11 @@ export function mountBook3D(stage, { onClose }) {
     dragging = false;
     pointerId = null;
     applyPose(0);
+  });
+
+  bookEl.addEventListener("click", () => {
+    if (!active || performance.now() < suppressClickUntil) return;
+    flipBook();
   });
 
   bookEl.addEventListener("keydown", (event) => {
