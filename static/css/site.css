@@ -754,11 +754,14 @@ body[data-palette="paper"] .reader {
   flex-direction: column;
   touch-action: pan-y;
   transform-origin: center;
+  /* On a short screen (a phone on its side) the title page scrolls instead of being cut off. */
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .glyph-cover {
   flex: 1;
-  min-height: 0;
+  min-height: 96px;
   width: calc(100% - 80px);
   margin: 4px 40px 0;
 }
