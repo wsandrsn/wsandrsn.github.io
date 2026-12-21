@@ -62,7 +62,19 @@ These two files turn your books and repos into things the page can draw. They ru
 
 `fetch_goodreads.py` also changed: a book Open Library has no cover for gets a `cover_tried` date and is asked about again a week later (`due_for_lookup()` subtracts two `date`s to count days), and the title search now looks at the first 5 results for one with the same title (`same_title()`) and a cover.
 
-## 8. `tests/`: checking your work
+## 8. `static/js/shelf/`: the shelf in the browser
+
+The first JavaScript here written as **ES modules**: each file `export`s its functions and `import`s what it needs from the others, and the page loads only `main.js` with `<script type="module">`. Modules run after the page is parsed, in strict mode, with their own scope, so nothing leaks into the rest of the page.
+
+- **`model.js`**: what a book looks like on the shelf. `spineThickness()` and `spineHeight()` are small pure functions (same input, same output), ported from aloglu/bookshelf. `coverOf()` keeps one **Promise** per book in a `Map`, so each cover is loaded once however often it's asked for.
+- **`shelf.js`**: one `<button>` per spine, built with `document.createElement()` and `textContent` (never `innerHTML`, so a title can't break the page). Sizes and colors go in **CSS custom properties** (`--t`, `--h`, `--c`, `--ink`), and `site.css` does the drawing.
+- **`reader.js`**: the open book is a native `<dialog>`. `showModal()` makes the rest of the page unreachable until it closes; the code moves focus in, and back to the spine on the way out. `element.animate()` (the Web Animations API) flies the page out of its spine, and `await animation.finished` waits for it to land.
+- **`glyphs.js`**: draws the cover as characters on a 2D `<canvas>`: shrink the image to one pixel per character with `drawImage()`, read the pixels with `getImageData()`, and pick a denser character where the cover stands out more.
+- **`main.js`**: the address is the state. `history.pushState()` adds `#book/<id>` when a spine is tapped, so the phone's back gesture fires `popstate`, and the book closes. Every change is handled in turn on a Promise chain (`queue = queue.then(...)`), so a fast tap during a flight can't leave the dialog and the address disagreeing.
+
+On the Python side, `build.py` gained `folder_version()` (one hash for all the modules) and `version_imports()`, which uses a regular expression with **groups** (`(...)`) to rewrite `from "./model.js"` into `from "./model.js?v=..."` in the built copies.
+
+## 9. `tests/`: checking your work
 
 - Every function named `test_...` is run by **pytest**. `assert` means "this must be true".
 - `tmp_path` is a fresh, empty folder pytest gives each test, so builds in tests never touch the real `dist/`.
