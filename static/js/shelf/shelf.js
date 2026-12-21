@@ -127,13 +127,23 @@ export function mountShelf(row, books, onOpen) {
   let pullSlot = null;
   let pulling = false;
   let pullLift = 0;
+  let pullPointerId = null;
 
   function endPull(commit) {
     const slot = pullSlot;
+    const pid = pullPointerId;
     pullSlot = null;
     pulling = false;
+    pullPointerId = null;
     const lifted = pullLift;
     pullLift = 0;
+    if (pid !== null) {
+      try {
+        row.releasePointerCapture(pid);
+      } catch {
+        // Ignore if pointer capture was already released.
+      }
+    }
     if (!slot) return;
     slot.classList.remove("lifting");
     slot.style.removeProperty("--lift");
@@ -153,6 +163,7 @@ export function mountShelf(row, books, onOpen) {
     dragged = false;
     pulling = false;
     pullLift = 0;
+    pullPointerId = null;
     pullSlot = event.target.closest(".slot") || nearestSpine(row, event.clientX);
     prefetch(pullSlot?.book);
   });
@@ -163,6 +174,12 @@ export function mountShelf(row, books, onOpen) {
     if (!pulling && !dragged && Math.hypot(dx, dy) > 8) {
       if (pullSlot && dy < -8 && Math.abs(dy) > Math.abs(dx) * 1.2) {
         pulling = true;
+        pullPointerId = event.pointerId;
+        try {
+          row.setPointerCapture(pullPointerId);
+        } catch {
+          // Synthetic pointer events in tests may not have an active pointerId.
+        }
         markOut(pullSlot.book);
         pullSlot.classList.add("lifting");
       } else {
@@ -198,19 +215,24 @@ export function mountShelf(row, books, onOpen) {
     { passive: false }
   );
 
-  row.addEventListener("pointerup", () => {
+  const onRelease = () => {
     if (pulling) {
       dragged = true;
       endPull(true);
     } else {
       pullSlot = null;
     }
-  });
+  };
 
-  row.addEventListener("pointercancel", () => {
+  const onCancel = () => {
     if (pulling) endPull(false);
     pullSlot = null;
-  });
+  };
+
+  row.addEventListener("pointerup", onRelease);
+  row.addEventListener("pointercancel", onCancel);
+  window.addEventListener("pointerup", onRelease);
+  window.addEventListener("pointercancel", onCancel);
 
   row.addEventListener("click", (event) => {
     if (dragged) {
