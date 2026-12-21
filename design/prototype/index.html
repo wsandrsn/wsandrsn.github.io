@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; media-src 'self' blob: mediastream:; base-uri 'self'; form-action 'none'; object-src 'none'">
+  <title>Wes A. (Phase 1 prototype)</title>
+  <link rel="stylesheet" href="proto.css">
+</head>
+<!-- Throwaway Phase 1 prototype. Not deployed: scripts/build.py never reads design/.
+     Open with ?d=a or ?d=b. Routes: #shelf (A), #book/<id>, #repos. -->
+<body data-palette="bone" data-mode="ascii">
+  <canvas id="art" aria-hidden="true"></canvas>
+  <canvas id="tracks" aria-hidden="true"></canvas>
+
+  <main class="column">
+    <div class="lens" aria-hidden="true"><canvas></canvas></div>
+    <h1 class="name">Wes A.</h1>
+    <p class="handle">@wsandrsn</p>
+    <nav class="round-links" aria-label="Elsewhere"></nav>
+
+    <a class="card listen" rel="me noopener">
+      <span class="card-art"></span>
+      <span class="card-text">
+        <span class="tiny">Listening</span>
+        <span class="card-title">Spotify</span>
+      </span>
+      <span class="card-go" aria-hidden="true">&#8599;</span>
+    </a>
+
+    <section class="card reading" aria-labelledby="reading-title">
+      <div class="card-head">
+        <h2 class="tiny" id="reading-title">Reading</h2>
+        <span class="tiny read-count"></span>
+      </div>
+      <p class="tiny now-label">now</p>
+      <ul class="now"></ul>
+      <div class="shelf-strip"></div>
+      <a class="tiny more" href="https://www.goodreads.com/wesandrsn" rel="me noopener">more on Goodreads</a>
+    </section>
+
+    <a class="card building" href="#repos">
+      <span class="card-art"></span>
+      <span class="card-text">
+        <span class="tiny">Building</span>
+        <span class="card-title mono">repos.dir</span>
+      </span>
+      <span class="tiny repo-count"></span>
+    </a>
+  </main>
+
+  <button class="cam" type="button" aria-pressed="false" aria-label="Track motion with your camera. Stays on this device, never recorded.">
+    <span class="cam-icon"></span><span class="tiny cam-state">camera off</span>
+  </button>
+
+  <section class="room" aria-label="Read shelf" hidden>
+    <div class="room-bar">
+      <p class="tiny room-count"></p>
+      <button class="close" type="button" data-close aria-label="Close">&times;</button>
+    </div>
+    <div class="room-rows"></div>
+    <p class="vertical tiny room-caption"></p>
+  </section>
+
+  <div class="book" role="dialog" aria-modal="true" aria-labelledby="book-title" hidden>
+    <div class="book-bar">
+      <p class="tiny book-count"></p>
+      <button class="close" type="button" data-close aria-label="Close">&times;</button>
+    </div>
+    <div class="glyph-slot" aria-hidden="true"></div>
+    <div class="titlepage">
+      <img class="framed" alt="">
+      <div class="titlepage-text">
+        <h2 id="book-title"></h2>
+        <p class="tiny book-author"></p>
+        <dl class="facts"></dl>
+      </div>
+    </div>
+    <div class="book-nav">
+      <button type="button" data-step="-1" aria-label="Previous book">&larr;</button>
+      <button type="button" data-step="1" aria-label="Next book">&rarr;</button>
+    </div>
+    <p class="vertical tiny book-caption"></p>
+  </div>
+
+  <div class="window" role="dialog" aria-modal="true" aria-labelledby="window-title" hidden>
+    <div class="window-bar">
+      <span class="window-title" id="window-title">repos.dir</span>
+      <span class="window-buttons">
+        <button type="button" data-win="min" aria-label="Minimize"><span></span></button>
+        <button type="button" data-win="max" aria-label="Maximize"><span></span></button>
+        <button type="button" data-win="close" aria-label="Close"><span></span></button>
+      </span>
+    </div>
+    <div class="window-body">
+      <ol class="repos"></ol>
+      <p class="tiny window-foot"></p>
+      <p class="vertical tiny window-caption"></p>
+    </div>
+  </div>
+
+  <p class="proto-tag tiny"></p>
+
+  <script src="data.js"></script>
+  <script src="field.js"></script>
+  <script src="icons.js"></script>
+  <script src="proto.js"></script>
+  <script src="tracker.js"></script>
+</body>
+</html>
