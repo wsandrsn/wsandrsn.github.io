@@ -62,6 +62,8 @@ def test_empty_bio_renders_nothing():
 def test_stars():
     assert build.stars(4) == "★★★★☆"
     assert build.stars(0) == "☆☆☆☆☆"
+    assert build.stars(3.5) == "★★★½☆"
+    assert build.stars(4.5) == "★★★★½"
 
 
 def test_full_build_with_sample_data(tmp_path):

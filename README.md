@@ -6,7 +6,7 @@ The code behind **https://roderickwesanderson-max.github.io**: one page that pul
 
 Every 6 hours, and whenever you commit a change, GitHub runs the **Build and deploy** workflow (`.github/workflows/deploy.yml`):
 
-1. Python scripts fetch fresh data: your public GitHub repos, your Goodreads shelves, and the names and covers of your Spotify links. Anything new is saved in `data/`.
+1. Python scripts fetch fresh data: your public GitHub repos, covers for your books, and the names and covers of your Spotify links. Anything new is saved in `data/`. (Your books themselves come from a Goodreads export, below.)
 2. `scripts/build.py` fills in the page templates with that data and writes the finished site to `dist/`.
 3. GitHub Pages publishes `dist/`.
 
@@ -20,7 +20,7 @@ Almost everything you'd change lives in two files. Edit them right on GitHub: op
 | --- | --- |
 | Your name, tab title, description | `config/site.toml` → `[site]` |
 | Your links (they float around as icons) | `config/site.toml` → `[links]` |
-| Turn on **Reading** | paste your Goodreads profile link into `[goodreads] profile_url` (the profile must be public) |
+| Turn on or update **Reading** | export your library on Goodreads (My Books, then Import and export, then Export Library), then run `python scripts/import_goodreads.py goodreads_library_export.csv` and commit `data/goodreads.json`. Or send the file to Claude or Devin. Only titles, authors, pages, dates, ratings and shelves are kept; reviews and private notes never leave the file |
 | Turn on **Listening** | add Spotify playlist, album or track links to `[spotify] playlists` |
 | Hide a repo or a book | the `hide` lists in `[github]` and `[goodreads]` |
 | Art style, colors, composition | `config/site.toml` → `[art]` |
@@ -59,7 +59,7 @@ Run the tests with `python -m pytest`.
 ## If something stops
 
 - **The page stopped updating.** GitHub switches off scheduled workflows in public repos after 60 days without activity. `scripts/heartbeat.py` prevents that, but if it ever happens: open the **Actions** tab, pick **Build and deploy**, click **Enable workflow**, then **Run workflow**.
-- **Reading is empty.** Check that your Goodreads profile is public.
+- **Reading is empty or old.** Goodreads retired its RSS feeds in November 2026, so new books only appear after a fresh export (see the table above). Covers fill in over the next few runs.
 - **A run failed.** Open the **Actions** tab and click the red run. The step with the red X says what went wrong.
 
 ## What's where

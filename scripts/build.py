@@ -83,10 +83,12 @@ def file_version(path: Path) -> str:
     return hashlib.sha1(path.read_bytes()).hexdigest()[:10]
 
 
-def stars(rating: int) -> str:
-    """4 -> '★★★★☆'"""
-    rating = max(0, min(5, int(rating or 0)))
-    return "★" * rating + "☆" * (5 - rating)
+def stars(rating: float) -> str:
+    """4 -> '★★★★☆', and 3.5 -> '★★★½☆' (Goodreads has half stars now)."""
+    rating = max(0.0, min(5.0, float(rating or 0)))
+    full = int(rating)
+    half = rating - full >= 0.5
+    return "★" * full + ("½" if half else "") + "☆" * (5 - full - int(half))
 
 
 def scramble(data: bytes, key: int) -> bytes:
@@ -192,7 +194,7 @@ def collect(config: dict[str, Any], data_dir: Path, content_dir: Path) -> dict[s
         "repos": github.get("repos", []),
         "github_profile": f"https://github.com/{users[0]}" if users else "",
         "reading": goodreads.get("currently_reading", []),
-        "finished": goodreads.get("read", []),
+        "finished": goodreads.get("read", [])[: config.get("goodreads", {}).get("max_read", 8)],
         "goodreads_profile": config.get("goodreads", {}).get("profile_url", ""),
         "spotify_items": spotify.get("items", []),
         "updated_iso": updated,

@@ -1,86 +1,91 @@
 import json
-from pathlib import Path
 
 import fetch_goodreads
 
-FIXTURES = Path(__file__).parent / "fixtures"
+
+def test_search_title_drops_series_and_subtitles():
+    assert fetch_goodreads.search_title("Dune (Dune, #1)") == "Dune"
+    assert fetch_goodreads.search_title("Meditations: A New Translation") == "Meditations"
+    assert fetch_goodreads.search_title("Frankenstein") == "Frankenstein"
 
 
-def test_user_id_from_profile_links():
-    assert fetch_goodreads.user_id_from_url("https://www.goodreads.com/user/show/12345678-wesley") == "12345678"
-    assert fetch_goodreads.user_id_from_url("https://www.goodreads.com/review/list/12345678?shelf=read") == "12345678"
-    assert fetch_goodreads.user_id_from_url("") is None
-    assert fetch_goodreads.user_id_from_url("https://example.com/user/show/abc") is None
+def setup(tmp_path, monkeypatch, data, hide=()):
+    output = tmp_path / "goodreads.json"
+    output.write_text(json.dumps(data), encoding="utf-8")
+    media = tmp_path / "media"
+    media.mkdir()
+    monkeypatch.setattr(fetch_goodreads, "OUTPUT", output)
+    monkeypatch.setattr(fetch_goodreads, "MEDIA_DIR", media)
+    monkeypatch.setattr(fetch_goodreads, "load_config", lambda: {"goodreads": {"hide": list(hide)}})
+    kept = {}
+    monkeypatch.setattr(fetch_goodreads, "prune_media", lambda prefix, keep: kept.update(keep=keep))
+    return output, media, kept
 
 
-def test_parse_feed_reads_books():
-    books = fetch_goodreads.parse_feed((FIXTURES / "goodreads_read.xml").read_text(encoding="utf-8"))
-    assert [book["title"] for book in books] == ["Meditations", "Frankenstein", "The Odyssey"]
-    first = books[0]
-    assert first["author"] == "Marcus Aurelius"
-    assert first["rating"] == 5
-    assert first["read_at"] == "2026-11-02"
-    assert first["url"] == "https://www.goodreads.com/book/show/1001"
-    assert first["cover_url"].endswith("1001._SX98_.jpg")  # prefers the medium-size cover
+def test_covers_by_isbn_then_by_search(tmp_path, monkeypatch):
+    data = {
+        "currently_reading": [],
+        "read": [
+            {"id": "1", "title": "Meditations", "author": "Marcus Aurelius", "isbn": "9780812968255", "cover": ""},
+            {"id": "2", "title": "Frankenstein", "author": "Mary Shelley", "isbn": "", "cover": ""},
+            {"id": "3", "title": "Lost Book", "author": "Nobody", "isbn": "", "cover": ""},
+        ],
+    }
+    output, media, kept = setup(tmp_path, monkeypatch, data)
+    asked = []
 
-
-def test_missing_fields_dont_crash():
-    xml = "<rss><channel><item><title>Untitled</title></item></channel></rss>"
-    [book] = fetch_goodreads.parse_feed(xml)
-    assert book["title"] == "Untitled"
-    assert book["rating"] == 0
-    assert book["read_at"] == ""
-    assert book["author"] == ""
-
-
-def test_hide_by_title_or_id():
-    book = {"id": "1001", "title": "Meditations"}
-    assert fetch_goodreads.is_hidden(book, ["meditations"])
-    assert fetch_goodreads.is_hidden(book, ["1001"])
-    assert not fetch_goodreads.is_hidden(book, ["Frankenstein"])
-
-
-def test_placeholder_covers_are_skipped(tmp_path, monkeypatch):
-    monkeypatch.setattr(fetch_goodreads, "MEDIA_DIR", tmp_path)
-    books = [{"id": "1002", "title": "Frankenstein", "cover_url": "https://s.gr-assets.com/assets/nophoto/book/x.png"}]
-    used = fetch_goodreads.attach_covers(books)
-    assert used == set()
-    assert books[0]["cover"] == ""
-
-
-def test_one_failing_shelf_does_not_hold_back_the_other(tmp_path, monkeypatch, capsys):
-    feed = (FIXTURES / "goodreads_read.xml").read_text(encoding="utf-8")
+    def fake_download(url, destination):
+        asked.append(url)
+        if "isbn/9780812968255" in url or "/b/id/42-" in url:
+            destination.write_bytes(b"jpg")
+            return True
+        return False
 
     class Reply:
-        text = feed
+        def __init__(self, docs):
+            self.docs = docs
+
+        def json(self):
+            return {"docs": self.docs}
 
     def fake_get(url):
-        if "currently-reading" in url:
-            raise RuntimeError("404 Client Error: Not Found")
-        return Reply()
+        return Reply([{"cover_i": 42}] if "Frankenstein" in url else [])
 
-    output = tmp_path / "goodreads.json"
-    output.write_text(
-        json.dumps({"currently_reading": [{"id": "9", "title": "Kept", "cover": "media/cover-9.jpg"}], "read": []}),
-        encoding="utf-8",
-    )
-    kept = {}
-    monkeypatch.setattr(fetch_goodreads, "OUTPUT", output)
-    monkeypatch.setattr(fetch_goodreads, "MEDIA_DIR", tmp_path)
+    monkeypatch.setattr(fetch_goodreads, "download", fake_download)
     monkeypatch.setattr(fetch_goodreads, "http_get", fake_get)
-    monkeypatch.setattr(fetch_goodreads, "download", lambda url, path: False)
-    monkeypatch.setattr(fetch_goodreads, "prune_media", lambda prefix, keep: kept.update(keep=keep))
-    monkeypatch.setattr(
-        fetch_goodreads,
-        "load_config",
-        lambda: {"goodreads": {"profile_url": "https://www.goodreads.com/review/list/1?shelf=read"}},
-    )
 
     fetch_goodreads.main()
 
-    saved = json.loads(output.read_text(encoding="utf-8"))
-    assert {book["title"] for book in saved["read"]} == {"Meditations", "Frankenstein", "The Odyssey"}
-    assert [book["title"] for book in saved["currently_reading"]] == ["Kept"]  # last good copy stays
-    assert "cover-9.jpg" in kept["keep"]  # its cover isn't deleted
-    printed = capsys.readouterr()
-    assert "currently-reading" in printed.out + printed.err
+    saved = json.loads(output.read_text(encoding="utf-8"))["read"]
+    assert saved[0]["cover"] == "media/cover-1.jpg"
+    assert saved[1]["cover"] == "media/cover-2.jpg"  # found through the title search
+    assert saved[2]["cover"] == "" and saved[2]["cover_missing"] is True
+    assert kept["keep"] == {"cover-1.jpg", "cover-2.jpg"}
+
+    asked.clear()
+    fetch_goodreads.main()  # second run: nothing to look up again
+    assert asked == []
+
+
+def test_lookups_are_capped_and_hidden_books_dropped(tmp_path, monkeypatch):
+    books = [{"id": str(n), "title": f"Book {n}", "author": "A", "isbn": f"97800000000{n:02d}", "cover": ""} for n in range(50)]
+    output, media, kept = setup(tmp_path, monkeypatch, {"currently_reading": [], "read": books}, hide=["Book 0"])
+    calls = []
+    monkeypatch.setattr(fetch_goodreads, "download", lambda url, destination: calls.append(url) or False)
+    monkeypatch.setattr(fetch_goodreads, "http_get", lambda url: (_ for _ in ()).throw(RuntimeError("offline")))
+
+    fetch_goodreads.main()
+
+    saved = json.loads(output.read_text(encoding="utf-8"))["read"]
+    assert "Book 0" not in [book["title"] for book in saved]
+    isbn_calls = [url for url in calls if "/isbn/" in url]
+    assert len(isbn_calls) == fetch_goodreads.MAX_LOOKUPS_PER_RUN
+
+
+def test_no_data_turns_reading_off(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(fetch_goodreads, "OUTPUT", tmp_path / "missing.json")
+    kept = {}
+    monkeypatch.setattr(fetch_goodreads, "prune_media", lambda prefix, keep: kept.update(keep=keep))
+    fetch_goodreads.main()
+    assert kept["keep"] == set()
+    assert "import_goodreads" in capsys.readouterr().out

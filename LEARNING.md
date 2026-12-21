@@ -19,11 +19,15 @@ Read this first, since every other script imports from it.
 - **`main()`** wraps the network call in `try` / `except Exception` so a bad night never breaks the site.
 - `if __name__ == "__main__":` means "run `main()` only when this file is run directly", which lets the tests import the file without running it.
 
-## 3. `scripts/fetch_goodreads.py`: text patterns and XML
+## 3. `scripts/import_goodreads.py` and `scripts/fetch_goodreads.py`: files, rows and covers
 
-- **Regular expressions** (`re.search`) pull the user ID out of a profile link. `(\d+)` means "capture one or more digits".
-- **XML parsing** with `xml.etree.ElementTree`: `root.iter("item")` walks through every book in the feed.
-- **Dates**: `parsedate_to_datetime()` reads email-style dates like `Mon, 02 Nov 2026 00:00:00 -0700`, and `.date().isoformat()` turns them into `2026-11-02`.
+Goodreads retired its RSS feeds in November 2026, so your books come from the library export Goodreads gives you (a CSV file: one book per line, values separated by commas).
+
+- **`csv.DictReader`** reads each line into a dictionary keyed by the column names, so `row["Title"]` is the title. You never touch the commas yourself.
+- **Leaving things out on purpose**: the export also holds your reviews and private notes. `parse_export()` simply never reads those columns, which is the safest way to keep them off a public page.
+- **Cleaning values**: `clean_isbn()` keeps only digits from `="0812968255"`, `to_number()` turns `"4.5"` into `4.5` (half stars), and `parse_date()` turns `2026/11/02` into `2026-11-02`.
+- **`try` / `except`**: `to_number()` tries `float(value)` and returns `0` if the text isn't a number, instead of crashing.
+- **A budget**: `fetch_goodreads.py` asks Open Library for at most `MAX_LOOKUPS_PER_RUN` covers per run, because Open Library limits how often one computer can ask. Whatever it misses, it tries on the next run.
 - **Sets** (`set()`) keep track of which cover files are in use, so old ones can be deleted.
 
 ## 4. `scripts/fetch_spotify.py`: building one pattern from many

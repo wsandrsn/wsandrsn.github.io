@@ -38,7 +38,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         continue-on-error: true
 
-      - name: Fetch Goodreads shelves
+      - name: Fetch book covers
         run: python scripts/fetch_goodreads.py
         continue-on-error: true
 

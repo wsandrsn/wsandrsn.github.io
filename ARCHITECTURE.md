@@ -4,11 +4,13 @@
 flowchart LR
   subgraph sources [Sources]
     GH[GitHub API]
-    GR[Goodreads shelf RSS feeds]
+    GR[Goodreads library export, run through scripts/import_goodreads.py]
+    OL[Open Library covers]
     SP[Spotify oEmbed]
   end
   GH --> FG[scripts/fetch_github.py]
-  GR --> FR[scripts/fetch_goodreads.py]
+  GR --> D
+  OL --> FR[scripts/fetch_goodreads.py]
   SP --> FS[scripts/fetch_spotify.py]
   FG --> D[(data/*.json and data/media)]
   FR --> D
@@ -26,7 +28,7 @@ flowchart LR
 | Trigger | What happens |
 | --- | --- |
 | A commit to `main` | fetch, save any new data, test, build, deploy |
-| Every 6 hours (minute 23, UTC) | the same, so new repos, books and playlist covers show up on their own |
+| Every 6 hours (minute 23, UTC) | the same, so new repos, book covers and playlist covers show up on their own (new books need a fresh Goodreads export, since Goodreads retired its RSS feeds in November 2026) |
 | **Run workflow** on the Actions tab | the same, on demand |
 | A pull request | tests and a sample build only (`checks.yml`), nothing is published |
 

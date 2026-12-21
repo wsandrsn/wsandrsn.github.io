@@ -23,12 +23,14 @@ hide = ["roderickwesanderson-max.github.io"]      # repos to keep off the page (
 max_repos = 6
 
 [goodreads]
-# Paste your Goodreads profile link here to turn on the "Reading" section.
-# It looks like https://www.goodreads.com/user/show/12345678-yourname
-# Your profile has to be public for this to work.
-profile_url = "https://www.goodreads.com/review/list/183505101?shelf=read&sort=date_updated&order=d"
+# Goodreads retired its RSS feeds in November 2026, so your books come from your
+# Goodreads library export: on goodreads.com go to My Books, then Import and export,
+# then Export Library. Then run
+#   python scripts/import_goodreads.py goodreads_library_export.csv
+# and commit data/goodreads.json (or send the file to Claude or Devin).
+profile_url = "https://www.goodreads.com/wesandrsn"   # the "more on Goodreads" link
 hide = []          # book titles (or Goodreads book IDs) to keep off the page
-max_read = 8       # how many finished books to show
+max_read = 8       # how many finished books the page shows
 
 [spotify]
 # Paste playlist, album or track links here to turn on the "Listening" section, like:
