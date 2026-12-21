@@ -398,6 +398,7 @@
         audio: false,
       });
       if (camera.cancelled || document.hidden) throw new Error("page left while the camera was starting");
+      camera.stream = stream;
       video = document.createElement("video");
       video.muted = true;
       video.playsInline = true;
@@ -405,10 +406,9 @@
       video.className = "cam-video";
       video.srcObject = stream;
       document.body.append(video);
+      camera.video = video;
       await video.play();
       if (camera.cancelled || document.hidden) throw new Error("page left while the camera was starting");
-      camera.stream = stream;
-      camera.video = video;
       camera.grab = document.createElement("canvas");
       previous = null;
       if (camButton) camButton.setAttribute("aria-pressed", "true");
@@ -416,6 +416,8 @@
     } catch (error) {
       if (stream) stream.getTracks().forEach((track) => track.stop()); // never leave a half-started camera running
       if (video) video.remove();
+      if (camera.stream === stream) camera.stream = null;
+      if (camera.video === video) camera.video = null;
       setCamLabel("camera off");
     } finally {
       camera.starting = false;
