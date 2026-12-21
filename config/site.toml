@@ -35,7 +35,7 @@ max_read = 8       # how many finished books the page shows
 [spotify]
 # Paste playlist, album or track links here to turn on the "Listening" section, like:
 # playlists = ["https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M"]
-playlists = ["https://open.spotify.com/playlist/7L9IJPvI7az5pvLgb4cJr9"]   # "ツ" (has to be public in Spotify to show)
+playlists = []
 
 [art]
 mode = "ascii"     # "ascii" (characters) or "dots" (grid pixels)
