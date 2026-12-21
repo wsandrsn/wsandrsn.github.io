@@ -40,7 +40,7 @@
   let rafId = 0;
   let lastStep = 0;
   const fingers = []; // recent finger (or mouse) positions in CSS pixels
-  const camera = { stream: null, video: null, grab: null };
+  const camera = { stream: null, video: null, grab: null, starting: false, cancelled: false };
 
   // ------------------------------------------------------------ what to watch
 
@@ -205,7 +205,7 @@
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const width = window.innerWidth;
     const height = window.innerHeight;
-    if (canvas.width !== Math.round(width * dpr)) {
+    if (canvas.width !== Math.round(width * dpr) || canvas.height !== Math.round(height * dpr)) {
       canvas.width = Math.round(width * dpr);
       canvas.height = Math.round(height * dpr);
     }
@@ -327,10 +327,15 @@
   }
 
   async function cameraOn() {
+    if (camera.starting || reducedMotion.matches) return;
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return setCamLabel("no camera");
+    camera.starting = true;
+    let stream = null;
+    let video = null;
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user", width: { ideal: 320 }, height: { ideal: 240 } }, audio: false });
-      const video = document.createElement("video");
+      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user", width: { ideal: 320 }, height: { ideal: 240 } }, audio: false });
+      if (camera.cancelled || document.hidden) throw new Error("page left while the camera was starting");
+      video = document.createElement("video");
       video.muted = true;
       video.playsInline = true;
       video.setAttribute("playsinline", "");
@@ -338,6 +343,7 @@
       video.srcObject = stream;
       document.body.append(video);
       await video.play();
+      if (camera.cancelled || document.hidden) throw new Error("page left while the camera was starting");
       camera.stream = stream;
       camera.video = video;
       camera.grab = document.createElement("canvas");
@@ -345,11 +351,17 @@
       camButton.setAttribute("aria-pressed", "true");
       setCamLabel("camera on");
     } catch (error) {
+      if (stream) stream.getTracks().forEach((track) => track.stop()); // never leave a half-started camera running
+      if (video) video.remove();
       setCamLabel("camera off");
+    } finally {
+      camera.starting = false;
+      camera.cancelled = false;
     }
   }
 
   function cameraOff() {
+    if (camera.starting) camera.cancelled = true;
     if (camera.stream) camera.stream.getTracks().forEach((track) => track.stop());
     if (camera.video) camera.video.remove();
     camera.stream = camera.video = camera.grab = null;
@@ -363,7 +375,11 @@
     if (label) label.textContent = text;
   }
 
-  if (camButton) camButton.addEventListener("click", () => (camera.stream ? cameraOff() : cameraOn()));
+  if (camButton) camButton.addEventListener("click", () => (camera.stream || camera.starting ? cameraOff() : cameraOn()));
+  // Open views cover the toggle, so opening one turns the camera off rather than leaving it running out of reach.
+  window.addEventListener("hashchange", () => {
+    if (window.location.hash.length > 1) cameraOff();
+  });
   window.addEventListener("pointerdown", trackFinger, { passive: true });
   window.addEventListener("pointermove", trackFinger, { passive: true });
   document.addEventListener("visibilitychange", () => {
@@ -373,6 +389,15 @@
     } else start();
   });
   window.addEventListener("pagehide", cameraOff);
-  if (reducedMotion.addEventListener) reducedMotion.addEventListener("change", () => (reducedMotion.matches ? stop() : start()));
+  // Reduced motion: no tracking, so no camera either; the toggle hides.
+  function applyReducedMotion() {
+    if (camButton) camButton.hidden = reducedMotion.matches;
+    if (reducedMotion.matches) {
+      cameraOff();
+      stop();
+    } else start();
+  }
+  if (reducedMotion.addEventListener) reducedMotion.addEventListener("change", applyReducedMotion);
+  if (camButton) camButton.hidden = reducedMotion.matches;
   start();
 })();
