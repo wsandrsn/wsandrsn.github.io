@@ -138,8 +138,8 @@ export async function closeBook() {
   document.documentElement.classList.remove("book-open");
   current = null;
   busy = false;
-  // Focus goes back where it came from: the spine of the book that was open.
-  spineOf(book)?.focus({ preventScroll: true });
+  // Focus goes back to the spine of the book that was open, scrolling to it if a link opened the book.
+  spineOf(book)?.focus();
   document.dispatchEvent(new CustomEvent("shelf:close", { detail: { book } }));
 }
 
