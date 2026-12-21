@@ -38,14 +38,11 @@ MODES = ("ascii", "dots")
 PALETTES = ("bone", "red", "cyan", "paper")
 DEFAULT_SEED = 7
 
-# Floating tiles: each link in [links] gets an original pixel-art icon (not
-# the companies' logos), and every drawing in static/img/float/ drifts around too.
+# Floating drawings in static/img/float/ drift in the margins off the column.
 FLOAT_DIR = STATIC / "img" / "float"
 ICON_DIR = STATIC / "img" / "icons"
-LINK_ICONS = {"github": "code", "goodreads": "book", "spotify": "wave"}
 LINK_GLYPHS = {"github": "glyph-code", "goodreads": "glyph-book", "spotify": "glyph-tape"}
 LINK_NAMES = {"github": "GitHub", "goodreads": "Goodreads", "spotify": "Spotify"}
-LINK_FILES = {"github": "github.lnk", "goodreads": "goodreads.lnk", "spotify": "spotify.lnk"}
 EXTRA_IMAGE = "spires"  # the drawing that can carry the optional extra link
 
 
@@ -147,25 +144,13 @@ def decoy(length: int) -> str:
 
 
 def build_floaters(links: list[dict[str, str]], seed: int) -> list[dict[str, str]]:
-    """The tiles that drift around the background: links first, then drawings.
+    """The drawings that drift in the margins off the column.
 
     The optional extra link comes from the SITE_EXTRA environment variable (a
     GitHub secret), so it never appears in the repo. Every drawing carries an
     encoded value of the same length, so the real one doesn't stand out.
     """
     tiles = []
-    for link in links:
-        icon = LINK_ICONS.get(link["label"], "code")
-        tiles.append(
-            {
-                "kind": "link",
-                "label": link["label"],
-                "file": LINK_FILES.get(link["label"], f"{link['label']}.lnk"),
-                "url": link["url"],
-                "svg": load_icon(icon),
-            }
-        )
-
     extra = os.environ.get("SITE_EXTRA", "").strip()
     key = (seed * 7 + 13) & 0xFF
     real = encode_link(extra, key) if extra.startswith("https://") else ""
@@ -255,7 +240,7 @@ def collect(config: dict[str, Any], data_dir: Path, content_dir: Path, year: int
         "tape": load_icon("wave"),
         "folder": load_icon("code"),
         "shelf": load_icon("shelf"),
-        "eye": load_icon("glyph-eye"),
+        "lens": load_icon("glyph-lens"),
     }
     spotify_link = config.get("links", {}).get("spotify", "")
     spotify_profile = spotify_link if isinstance(spotify_link, str) and spotify_link.startswith("https://") else ""

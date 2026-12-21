@@ -34,22 +34,25 @@ def test_arrival_column_order_and_round_links(tmp_path):
     assert page.count('class="round"') == 3
 
 
-def test_pixel_art_icons_and_file_labels(tmp_path):
+def test_pixel_art_icons_and_no_floating_lnk_tiles(tmp_path):
     out = build.build(data_dir=FIXTURES / "sample-data", out_dir=tmp_path / "dist")
     page = (out / "index.html").read_text(encoding="utf-8")
     for filename in ("github.lnk", "goodreads.lnk", "spotify.lnk"):
-        assert filename in page
+        assert filename not in page
     for icon in build.ICON_DIR.glob("*.svg"):
         text = icon.read_text(encoding="utf-8")
         assert 'shape-rendering="crispEdges"' in text
         assert "currentColor" in text
 
 
-def test_windows_for_repos_and_playlists(tmp_path):
+def test_windows_for_repos_and_multi_playlists(tmp_path):
     out = build.build(data_dir=FIXTURES / "sample-data", out_dir=tmp_path / "dist")
     page = (out / "index.html").read_text(encoding="utf-8")
     assert 'id="repos"' in page
-    assert 'id="playlists"' in page
+    # Sample data has 1 playlist, which renders directly on the Listening card.
+    assert 'listen-single' in page
+    assert "Sample playlist" in page
+    assert 'id="playlists"' not in page
     assert 'data-win="min"' in page
     assert 'data-win="max"' in page
     assert 'data-win="close"' in page

@@ -3,7 +3,7 @@
 {% block scripts %}
   <script src="{{ asset('js/float.js') }}" defer></script>
   <script src="{{ asset('js/tracker.js') }}" defer></script>
-{% if repos or spotify_items %}
+{% if repos or (spotify_items | length > 1) %}
   <script src="{{ asset('js/windows.js') }}" defer></script>
 {% endif %}
 {% if spotify_items %}
@@ -15,18 +15,11 @@
 {% endblock %}
 
 {% block body %}
-  <nav class="floaters" aria-label="Floating links">
+  <div class="floaters" aria-hidden="true">
 {% for tile in floaters %}
-{% if tile.kind == "link" %}
-    <a class="floater floater-link" href="{{ tile.url }}" rel="me noopener">
-      <span class="floater-icon" aria-hidden="true">{{ tile.svg | safe }}</span>
-      <span class="floater-label">{{ tile.file }}</span>
-    </a>
-{% else %}
     <span class="floater floater-image floater-{{ tile.name }}" data-k="{{ tile.k }}" aria-hidden="true">{{ tile.svg | safe }}</span>
-{% endif %}
 {% endfor %}
-  </nav>
+  </div>
 
   <main id="main" class="column">
     <div class="lens" aria-hidden="true"><canvas></canvas></div>
@@ -46,7 +39,25 @@
 {% endif %}
 
 {% if "listening" in nums %}
-{% if spotify_items %}
+{% if spotify_items | length == 1 %}
+{% set item = spotify_items[0] %}
+    <section class="card listen listen-single" id="listening" data-spotify-kind="{{ item.kind }}" data-spotify-id="{{ item.id }}" data-spotify-title="{{ item.title }}" aria-labelledby="listening-title">
+      <div class="listen-row">
+        <span class="card-art" aria-hidden="true">
+{% if item.thumb %}
+          <img class="card-cover" src="/{{ item.thumb }}" alt="" width="48" height="48" loading="lazy" decoding="async">
+{% else %}
+          {{ icons.tape | safe }}
+{% endif %}
+        </span>
+        <span class="card-text">
+          <span class="tiny" id="listening-title">Listening</span>
+          <a class="card-title" href="{{ item.url }}" rel="noopener">{{ item.title }}</a>
+        </span>
+        <button type="button" class="play listen-play" aria-label="Play {{ item.title }} on Spotify" hidden><span aria-hidden="true">&#9654;</span></button>
+      </div>
+    </section>
+{% elif spotify_items %}
     <a class="card listen" id="listening" href="#playlists" data-open-window="playlists">
       <span class="card-art" aria-hidden="true">{{ icons.tape | safe }}</span>
       <span class="card-text">
@@ -120,7 +131,7 @@
   </main>
 
   <button class="cam" type="button" aria-pressed="false" aria-label="Track motion with your camera. Stays on this device, never recorded." hidden>
-    <span class="cam-icon" aria-hidden="true">{{ icons.eye | safe }}</span><span class="tiny cam-state">camera off</span>
+    <span class="cam-icon" aria-hidden="true">{{ icons.lens | safe }}</span><span class="tiny cam-state">camera off</span>
   </button>
 
 {% if shelf %}
@@ -178,7 +189,7 @@
   </dialog>
 {% endif %}
 
-{% if spotify_items %}
+{% if spotify_items | length > 1 %}
   <dialog class="window" id="playlists" data-window="playlists" data-window-trigger=".listen" aria-labelledby="playlists-title">
     <div class="window-bar">
       <span class="window-title" id="playlists-title">playlists.dir</span>
