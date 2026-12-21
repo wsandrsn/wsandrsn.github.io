@@ -20,16 +20,31 @@ def test_no_eye_icon_remains_and_lens_icon_is_used(tmp_path):
 
 
 def test_single_playlist_shows_name_and_cover_art_and_plays_only_on_tap(tmp_path):
-    real_data = ROOT / "data"
-    out = build.build(data_dir=real_data, out_dir=tmp_path / "dist")
+    data_dir = tmp_path / "data"
+    shutil.copytree(FIXTURES / "sample-data", data_dir)
+    (data_dir / "spotify.json").write_text(
+        json.dumps(
+            {
+                "fetched_at": "2026-12-21T00:00:00+00:00",
+                "items": [
+                    {
+                        "kind": "playlist",
+                        "id": "6Gf3yKNDs1zInMDt7QJhQh",
+                        "url": "https://open.spotify.com/playlist/6Gf3yKNDs1zInMDt7QJhQh",
+                        "title": "Late Night Mix",
+                        "thumb": "media/spotify-6Gf3yKNDs1zInMDt7QJhQh.jpg",
+                    }
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+    out = build.build(data_dir=data_dir, out_dir=tmp_path / "dist")
     page = (out / "index.html").read_text(encoding="utf-8")
-    spotify = json.loads((real_data / "spotify.json").read_text(encoding="utf-8"))
-    assert len(spotify["items"]) == 1
-    item = spotify["items"][0]
     assert "listen-single" in page
-    assert item["title"] in page
-    assert item["thumb"] in page
-    assert f'data-spotify-id="{item["id"]}"' in page
+    assert "Late Night Mix" in page
+    assert "media/spotify-6Gf3yKNDs1zInMDt7QJhQh.jpg" in page
+    assert 'data-spotify-id="6Gf3yKNDs1zInMDt7QJhQh"' in page
     assert "<iframe" not in page  # no Spotify frame until tap
 
 
