@@ -26,7 +26,7 @@ max_repos = 6
 # Paste your Goodreads profile link here to turn on the "Reading" section.
 # It looks like https://www.goodreads.com/user/show/12345678-yourname
 # Your profile has to be public for this to work.
-profile_url = ""
+profile_url = "https://www.goodreads.com/review/list/183505101?shelf=read&sort=date_updated&order=d"
 hide = []          # book titles (or Goodreads book IDs) to keep off the page
 max_read = 8       # how many finished books to show
 
