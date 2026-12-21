@@ -1,5 +1,5 @@
 {
-  "fetched_at": "2026-12-21T23:36:58+00:00",
+  "fetched_at": "2026-12-21T23:37:44+00:00",
   "currently_reading": [
     {
       "id": "259203770",
@@ -15,7 +15,8 @@
       "added_at": "2026-12-20",
       "position": 5,
       "shelves": [],
-      "cover": ""
+      "cover": "",
+      "cover_tried": "2026-12-21"
     },
     {
       "id": "57196550",
@@ -115,7 +116,8 @@
       "added_at": "2026-12-16",
       "position": 0,
       "shelves": [],
-      "cover": ""
+      "cover": "",
+      "cover_tried": "2026-12-21"
     },
     {
       "id": "530415",
@@ -323,7 +325,8 @@
       "added_at": "2026-07-11",
       "position": 0,
       "shelves": [],
-      "cover": ""
+      "cover": "",
+      "cover_tried": "2026-12-21"
     },
     {
       "id": "25942786",
@@ -483,7 +486,8 @@
       "added_at": "2025-12-15",
       "position": 0,
       "shelves": [],
-      "cover": ""
+      "cover": "",
+      "cover_tried": "2026-12-21"
     },
     {
       "id": "28820444",
@@ -1011,7 +1015,8 @@
       "added_at": "2025-04-17",
       "position": 0,
       "shelves": [],
-      "cover": ""
+      "cover": "",
+      "cover_tried": "2026-12-21"
     },
     {
       "id": "8702816",
