@@ -1,0 +1,105 @@
+# Wes A., n of 1: Phase 1 study and direction
+
+Phase 1 is study only. Nothing here is deployed: `scripts/build.py` never reads `design/`. The prototype in `design/prototype/` is throwaway code that later phases rebuild properly.
+
+The one-line idea: a black gallery where an old computer desktop and a library meet, drawn from Wesley's life, now arranged as a centered link-in-bio column with the tech visuals as the strongest thing on the page.
+
+## Layout rules for every later phase
+
+Wesley's direction update (it wins over the original plan wherever they disagree). Phases 2 to 5 must follow these:
+
+1. **The first iPhone screen is a centered link-in-bio column.** Top to bottom: `Wes A.`, `@wsandrsn`, a row of round icons (GitHub, Goodreads, Spotify), then a few cards. The link-in-bio template was used for layout only. No copy from it, and no words of Wesley's unless he writes them.
+2. **The tech visuals are the strongest thing on the page.** The ASCII field plus a blob-tracking layer in the TouchDesigner spirit (tracking boxes with IDs, trails, coordinate readouts) move behind and around the column.
+3. **Tracking is safe by default.** It follows motion from the page itself and from visitors' fingers. There is no camera until a visitor taps an explicit camera toggle. Camera frames stay on the device, in memory, and are never recorded, saved or uploaded. The camera stops when the toggle is tapped again or the page is hidden.
+4. **Spotify has its own featured card near the top of the column.** Today it links to Wesley's Spotify profile. If he adds playlist links to `[spotify] playlists`, the card becomes a tap-to-load player (the Spotify frame loads only after a tap, as now).
+5. **Cards are dark and semi-transparent** so the visuals show through, and their text stays crisp: no blur, no transforms on text, plain solid type over a dark wash.
+6. The original four parts still apply, inside this layout: the field re-forms into an opened book's cover, original pixel-art icons and file names, the shelf of cover-colored spines, and retro windows for anything with more than one item.
+
+## What I took from each reference
+
+**The collage** (`collage.jpg`). A black occult blueprint sheet in the middle, a circuit-trace "T" in a black box on the right, and ink spires and filigree in white on the left, joined by red arrows. What I take: the field's vocabulary is already this (rings, traces, spires); the red arrows say the parts are one diagram, so labels and lines can connect things. White ink on black, and black ink on white, both belong.
+
+**decayingsun** (`decayingsun-profile.jpg`, `decayingsun-grid.jpg`). A real-time TouchDesigner artist. The grid shows red wireframe scans, a green line face, blue vertical glitch streaks, a grid of pixels under a CRT filter, VHS color smearing, mixing panels with green outlines. What I take: motion is the content; color is saturated but appears in bursts on black; the glitch is a transition, not a constant; small UI chrome (readouts, frames) sits right on top of the image. The tracking boxes with IDs belong to this world.
+
+**Pixel file icons** (`pixel-file-icons.jpg`). An old file explorer: chunky pixel icons in pink, purple and cyan with hard black outlines and dithered shading, lowercase file names with extensions under each one. What I take: the palette (pink, violet, cyan on black), the 1px outline, and the file name under each thing (`shelf.lib`, `repos.dir`). Every icon in the prototype is drawn from scratch on a 24 or 12 pixel grid; none are traced.
+
+**The black editorial gallery page** (`black-gallery-page.jpg`). Framed photographs floating on black, a serif capital wordmark, tiny tracked capitals for labels, vertical type down the right edge, numbered pagination, a lot of black around each object. What I take: serif titles for things that are objects (books, repos), tiny tracked capitals for labels and facts, vertical captions on the edge of open views, and the restraint.
+
+**The link-in-bio template** (`link-in-bio-template.png`). A centered column: round picture, name, handle, a short line, a row of round icons, then large rounded cards. What I take: the order and the centered column only. The round picture becomes the tracker's lens (below), not a photo. No copy, color or picture from it.
+
+**Blobtracker** (`Blobtracker-main.zip`, MIT, Copyright (c) 2026 Abhishek Jawahar). A one-file camera blob tracker: frame differencing, dilation, flood fill into blobs, nearest-centroid matching for stable IDs, trails, corner-tick boxes, overlap warnings. What I ported, into `prototype/tracker.js` with its notice and `prototype/licenses/blobtracker-LICENSE.md`: the four pipeline steps and the box style. What I left out: recording, saving, downloading, camera switching, the math overlays and sliders. The difference that matters: here the tracker watches the field's glyph grid (a few thousand cells) instead of video pixels, so it costs almost nothing.
+
+The dithered hands with a retro window are left out, as Wesley asked.
+
+**aloglu/bookshelf** (MIT). What a visitor sees: the shelf, each spine colored from its cover, thick by page count (`max(18, min(80, pages * 0.085 + 7))`), tall by title length with a small per-book wobble and a taller hardcover; tapping a spine slides it out and opens the book to its cover and title page with previous and next. Everything else (server, sign-in, adding books, notes, statistics, settings, wood) is owner-only and stays out. The prototype uses those formulas; Phase 3 ports the code with its notice.
+
+## How the tracker works
+
+- **Page motion:** each frame the field reports what every cell shows (pulses running along traces, sparks, the plot-in on arrival, glitch tears). Cells that changed enough become blobs.
+- **Finger motion:** touches and drags are painted into the same grid for a moment, so a finger gets its own box, ID and trail.
+- **Camera (opt-in only):** a round `camera off` button at the bottom right. Tapping it asks the browser for the front camera (video only, 320 x 240). Frames are shrunk to the glyph grid, differenced, and thrown away. Nothing is drawn from the camera except boxes; nothing is recorded or sent anywhere. Tapping again, or leaving the page, stops every camera track.
+- **The lens:** the round spot at the top of the column (where a profile photo would go) is a small radar: a crosshair, tick ring, a dot for each tracked blob, and the lead blob's ID.
+- **Calm:** about 20 updates a second, at most 9 boxes, paused when the page is hidden, off under reduced motion. It draws on one 2D canvas, so there is still only one WebGL context.
+
+## The two directions
+
+Both use the same column, field and tracker. They differ in color and in where the shelf lives.
+
+| | A: true color | B: one ink |
+|---|---|---|
+| Spines | each book's real cover color | cover lightness only, in bone and gray |
+| Accents | pink round icons, violet and cyan, rounded cards | bone outlines, square cards |
+| Name | serif capitals, tracked wide | monospace, as typed |
+| Shelf | a strip of the newest spines in the Reading card; tap for the whole shelf by year (`#shelf`) | the whole shelf scrolls sideways inside the Reading card |
+| Open book | cover image on the title page, field re-forms into the cover in its colors | no cover image; the cover exists only as glyphs in the field |
+| Tracker | cyan boxes, pink trails | bone boxes and trails |
+
+### Direction A: true color
+
+![Direction A](screens/sheet-a.png)
+
+### Direction B: one ink
+
+![Direction B](screens/sheet-b.png)
+
+All screenshots, at 390 x 844 and 430 x 932, are in `design/screens/` (`a-*` and `b-*`). Also there: `a-5-book-no-cover-*`, a book without a cover, where the field draws a framed title instead. Screens 1 to 5 are Playwright WebKit with touch; the camera screens use Chromium's built-in fake camera, because WebKit in Playwright has none.
+
+## What the page says
+
+Only `Wes A.`, `@wsandrsn` (both from Wesley), what the feeds provide (titles, authors, counts, dates, repo names), and the section words already on the live site (`Listening`, `Reading`, `now`, `finished`, `Building`, `more on Goodreads`). Two pieces of interface text are mine and Wesley may want to reword or remove them: the camera toggle's `camera off` / `camera on` label and its screen-reader label. The prototype also shows `PROTOTYPE A/B` and a sample-repos notice, which never ship.
+
+## What I'd cut
+
+- The lens, if the column feels busy. The tracker on its own carries the idea.
+- Coordinates on every box. One readout on the lead box may be enough on a phone.
+- The A strip label `shelf.lib` inside the card; the round Goodreads icon and the card already say it.
+- Overlap warnings, unless boxes collide often enough to read as a feature.
+- The desktop of floating file icons from the first plan: the round icons and the cards replace it. File names live on in `repos.dir` and window titles.
+
+## Open questions for Wesley
+
+1. A or B, or a mix (for example A's true-color spines with B's shelf inside the card)?
+2. The camera toggle: keep it, and is `camera off` the right label? Instagram's in-app browser may refuse the camera; if so, the toggle can hide itself there. This needs the Phase 5 phone test.
+3. Should your own Goodreads shelves mark spines (for example the one you call "transformative")?
+4. Which cards, and in what order, below Spotify: Reading then Building, as shown?
+5. The live repo list is empty today (`data/github.json`), so the repos window shows test fixtures. Is that expected, or should a repo be public first?
+
+## Constraints carried forward
+
+- Python and Jinja2, plain JavaScript and CSS, no npm, bundler or framework.
+- One WebGL context; the tracker and the shelf use 2D canvas or DOM.
+- No new network calls at page load; Spotify loads only after a tap; the camera starts only after a tap and never leaves the device.
+- Strict CSP, no inline scripts or styles. A camera adds `media-src` for the stream if needed, nothing more.
+- `dvh` or `svh`, safe areas, 44 px tap targets, nothing behind hover, reduced motion, a no-JavaScript list of books and links, the existing no-WebGL fallback.
+- Keep the MIT notices of Blobtracker and Bookshelf at the top of every ported file and in `THIRD_PARTY_NOTICES.md`.
+- Every title and number comes from the feeds. No invented words.
+
+## Running the prototype
+
+```
+python -m http.server 8765 --bind 127.0.0.1          # from the repo root
+open http://127.0.0.1:8765/design/prototype/index.html?d=a   # or ?d=b
+python design/prototype/make_data.py                  # rebuild data.js from data/goodreads.json
+python design/prototype/shoot.py                      # retake the screenshots
+python design/prototype/sheet.py                      # rebuild the two sheets
+```
