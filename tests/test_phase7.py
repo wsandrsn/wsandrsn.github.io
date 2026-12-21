@@ -77,13 +77,16 @@ def test_real_summaries_toml_ids_all_belong_to_goodreads_books(tmp_path):
     out = build.build(data_dir=ROOT / "data", out_dir=tmp_path / "dist", content_dir=ROOT / "content")
     payload = json.loads((out / "shelf.json").read_text(encoding="utf-8"))
     assert len(payload["books"]) > 0
-    assert len(payload["reading"]) == 5
-    assert all(book.get("summary") for book in payload["books"])
-    assert all(book.get("summary") for book in payload["reading"])
-    # Empty strings are skipped, so books with note = "" do not emit a blank note key.
+    # Every book that has a non-empty entry in content/summaries.toml gets it in shelf.json;
+    # books without an entry (such as a newly imported Goodreads book) stay valid without blocking deploy.
     for book in payload["books"] + payload["reading"]:
-        if "note" in book:
-            assert book["note"].strip() != ""
+        expected = summaries.get(book["id"], {})
+        if expected.get("summary"):
+            assert book.get("summary") == expected["summary"]
+        if expected.get("note"):
+            assert book.get("note") == expected["note"]
+        else:
+            assert "note" not in book
 
 
 def test_3d_book_and_summary_markup_and_currently_reading_triggers(tmp_path):
