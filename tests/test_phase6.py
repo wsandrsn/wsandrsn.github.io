@@ -96,7 +96,7 @@ def test_field_hides_zero_numbers_uses_parallax_fractals_looming_and_sparse_even
     assert "if (numbers.repos > 0)" in art
     assert "if (numbers.pagesYear > 0)" in art
     assert "uFar" in art and "uParallax" in art
-    assert "branchSpire" in art and "branchCircuit" in art
+    assert "branchCircuit" in art and "branchSpire" not in art  # spires removed at Wesley's request
     assert "uLoom" in art
     assert "REVEAL_MS = 1500" in art
     assert "6000 + Math.random() * 4000" in art

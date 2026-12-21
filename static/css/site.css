@@ -640,14 +640,10 @@ a.card {
 }
 
 .floater-circuit { width: 76px; }
-.floater-plate { width: 98px; }
-.floater-spires { width: 82px; }
 .floater-nodes { width: 66px; }
 
 @media (max-width: 600px) {
   .floater-image { width: 62px; opacity: 0.55; }
-  .floater-plate { width: 72px; }
-  .floater-spires { width: 66px; }
   .footer {
     padding-top: 96px;
   }

@@ -30,20 +30,20 @@
 
   const leadsSomewhere = (el) => Boolean(el.dataset.k) && unscramble(el.dataset.k).startsWith("https://");
 
-  // Keep up to 4 drawings, always keeping any drawing that carries a link or is spires.
+  // Keep up to 4 drawings, always keeping any drawing that carries a link or is the circuit.
   const drawings = [...box.querySelectorAll(".floater-image")];
   const keep = window.innerWidth < 600 ? 4 : drawings.length;
   drawings
-    .filter((el) => !leadsSomewhere(el) && !el.classList.contains("floater-spires"))
+    .filter((el) => !leadsSomewhere(el) && !el.classList.contains("floater-circuit"))
     .sort(() => Math.random() - 0.5)
-    .slice(Math.max(0, keep - drawings.filter((el) => leadsSomewhere(el) || el.classList.contains("floater-spires")).length))
+    .slice(Math.max(0, keep - drawings.filter((el) => leadsSomewhere(el) || el.classList.contains("floater-circuit")).length))
     .forEach((el) => el.remove());
 
   box.classList.add("is-floating");
 
-  // Put the linked drawing (or spires) first so it sits in the top band on phones.
+  // Put the linked drawing (or the circuit) first so it sits in the top band on phones.
   const ordered = [...box.querySelectorAll(".floater")].sort((a, b) => {
-    const score = (el) => (leadsSomewhere(el) ? 2 : el.classList.contains("floater-spires") ? 1 : 0);
+    const score = (el) => (leadsSomewhere(el) ? 2 : el.classList.contains("floater-circuit") ? 1 : 0);
     return score(b) - score(a);
   });
 

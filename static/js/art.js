@@ -6,7 +6,7 @@
      and two depth layers (far + near) for motion parallax on scroll or drag.
   2. A scene is drawn once into those grids: edge-to-edge blueprint rings and
      axes (far), inner blueprint with real data labels (hiding 0 values), and
-     3-level self-similar fractal circuit traces and spires (near).
+     3-level self-similar circuit traces (near).
   3. On arrival, the blueprint assembles out of noise over ~1.5s while a single
      looming pulse expands from behind the name. After arrival, the field stays
      calm with at most one sudden event every 6 to 10 seconds.
@@ -317,69 +317,6 @@
         const by = Math.round(padY + viewRows * (0.12 + k * 0.14));
         branchCircuit(leftX, by, k === 0 ? 1 : -1, 1, between(9, 13), 0, 0.32 + k * 0.06, 0.74);
       }
-    }
-
-    // 4. Self-similar 3-level fractal spires growing up from the bottom-left edge.
-    const ground = padY + viewRows - 1;
-    const zoneStart = padX + viewCols * 0.05;
-    const zoneEnd = padX + viewCols * (portrait ? 0.42 : 0.28);
-    lineTo(near, 0, ground, zoneEnd + 4, ground, 0.48, 0.28, 0.44, "_", 1);
-
-    function branchSpire(x, y, angle, len, depth, r0, r1) {
-      if (len < 2.2 || depth > 2) return;
-      const dx = (Math.cos(angle) * len) / aspect;
-      const dy = Math.sin(angle) * len;
-      const x1 = x + dx;
-      const y1 = y + dy;
-      const steps = Math.max(2, Math.ceil(Math.max(Math.abs(dx), Math.abs(dy))));
-      const val = 0.94 * (1 - depth * 0.15);
-      const ch = depth === 0 && Math.abs(angle + Math.PI / 2) < 0.18 ? "│" : slopeChar(dx * aspect, dy);
-      const path = [];
-
-      for (let s = 0; s <= steps; s++) {
-        const t = s / steps;
-        const px = Math.round(x + dx * t);
-        const py = Math.round(y + dy * t);
-        plotTo(near, px, py, val, ch, r0 + (r1 - r0) * t);
-        if (depth <= 1) path.push([px, py]);
-      }
-      if (path.length > 3) traces.push(path);
-
-      if (depth === 0) {
-        const tx = Math.round(x1);
-        const ty = Math.round(y1);
-        plotTo(near, tx - 1, ty + 1, val, "─", 0.9);
-        plotTo(near, tx + 1, ty + 1, val, "─", 0.9);
-        plotTo(near, tx, ty + 1, val, "┼", 0.9);
-        plotTo(near, tx, ty - 1, val, "·", 0.94);
-        tips.push([tx, Math.max(0, ty - 1)]);
-      }
-
-      // Self-similar recursive branching over 3 levels (depth 0 -> 1 -> 2).
-      if (depth < 2) {
-        const spread = 0.52 + between(-0.05, 0.05);
-        const scale = 0.56;
-        for (const frac of [0.46, 0.78]) {
-          const bx = x + dx * frac;
-          const by = y + dy * frac;
-          const childLen = len * scale * (frac > 0.6 ? 0.85 : 1.0);
-          const childR0 = r0 + (r1 - r0) * frac;
-          const childR1 = Math.min(0.96, childR0 + 0.22);
-          branchSpire(bx, by, angle - spread, childLen, depth + 1, childR0, childR1);
-          branchSpire(bx, by, angle + spread, childLen, depth + 1, childR0, childR1);
-        }
-      }
-    }
-
-    const spireCount = portrait ? 3 : 5;
-    for (let k = 0; k < spireCount; k++) {
-      const frac = spireCount === 1 ? 0.5 : k / (spireCount - 1);
-      const sx = Math.round(zoneStart + frac * (zoneEnd - zoneStart) + between(-1.5, 1.5));
-      const height = Math.max(9, Math.round(viewRows * between(0.2, portrait ? 0.36 : 0.46)));
-      const lean = between(-0.07, 0.07);
-      // Root stem extends below viewport into overscan so spires run off the bottom edge.
-      lineTo(near, sx, H - 1, sx, ground, 0.78, 0.25, 0.35, "│");
-      branchSpire(sx, ground, -Math.PI / 2 + lean, height, 0, 0.32 + k * 0.04, 0.86);
     }
 
     return { near, far, traces, tips, width: W, height: H };

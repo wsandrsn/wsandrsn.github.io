@@ -43,7 +43,7 @@ FLOAT_DIR = STATIC / "img" / "float"
 ICON_DIR = STATIC / "img" / "icons"
 LINK_GLYPHS = {"github": "glyph-code", "goodreads": "glyph-book", "spotify": "glyph-tape"}
 LINK_NAMES = {"github": "GitHub", "goodreads": "Goodreads", "spotify": "Spotify"}
-EXTRA_IMAGE = "spires"  # the drawing that can carry the optional extra link
+EXTRA_IMAGE = "circuit"  # the drawing that can carry the optional extra link
 
 
 def load_icon(name: str) -> str:
