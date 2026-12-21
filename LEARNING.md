@@ -68,13 +68,18 @@ The first JavaScript here written as **ES modules**: each file `export`s its fun
 
 - **`model.js`**: what a book looks like on the shelf. `spineThickness()` and `spineHeight()` are small pure functions (same input, same output), ported from aloglu/bookshelf. `coverOf()` keeps one **Promise** per book in a `Map`, so each cover is loaded once however often it's asked for.
 - **`shelf.js`**: one `<button>` per spine, built with `document.createElement()` and `textContent` (never `innerHTML`, so a title can't break the page). Sizes and colors go in **CSS custom properties** (`--t`, `--h`, `--c`, `--ink`), and `site.css` does the drawing.
-- **`reader.js`**: the open book is a native `<dialog>`. `showModal()` makes the rest of the page unreachable until it closes; the code moves focus in, and back to the spine on the way out. `element.animate()` (the Web Animations API) flies the page out of its spine, and `await animation.finished` waits for it to land.
-- **`glyphs.js`**: draws the cover as characters on a 2D `<canvas>`: shrink the image to one pixel per character with `drawImage()`, read the pixels with `getImageData()`, and pick a denser character where the cover stands out more.
+- **`reader.js`**: the open book is a native `<dialog>`. `showModal()` makes the rest of the page unreachable until it closes; the code moves focus in, and back to the spine on the way out. `element.animate()` (the Web Animations API) flies the page out of its spine, `await animation.finished` waits for it to land, and `window.hubField.showCover()` re-forms the WebGL field behind `.glyph-slot` into the book's cover.
 - **`main.js`**: the address is the state. `history.pushState()` adds `#book/<id>` when a spine is tapped, so the phone's back gesture fires `popstate`, and the book closes. Every change is handled in turn on a Promise chain (`queue = queue.then(...)`), so a fast tap during a flight can't leave the dialog and the address disagreeing.
 
 On the Python side, `build.py` gained `folder_version()` (one hash for all the modules) and `version_imports()`, which uses a regular expression with **groups** (`(...)`) to rewrite `from "./model.js"` into `from "./model.js?v=..."` in the built copies.
 
-## 9. `tests/`: checking your work
+## 9. `tracker.js`, `windows.js` and phone polish
+
+- **`static/js/tracker.js`**: compares consecutive frames of the ASCII grid (`motionMask()`), widens moving cells (`dilate()`), groups connected cells with a breadth-first flood fill (`findBlobs()`), and matches boxes to the closest previous centroid (`matchBlobs()`) so each moving object keeps an ID and a trail. When a visitor taps the camera button, `cameraOn()` wraps `navigator.mediaDevices.getUserMedia()` in `try` / `catch` and maps permission or device errors (`NotAllowedError`, `NotFoundError`, missing `mediaDevices`) into plain labels (`camera blocked`, `no camera`, `camera unavailable`) instead of throwing.
+- **`static/js/windows.js`**: drives the `<dialog class="window">` elements (`repos.dir` and `playlists.dir`) with the same URL-hash pattern as the shelf (`#repos`, `#playlists`), so Escape and Back close them. Minimize measures both the dialog and its card icon with `getBoundingClientRect()` and shrinks one into the other.
+- **Phone performance and WebKit details**: `art.js` caps the WebGL backing buffer at `1.5` device pixel ratio and `1,600,000` pixels so high-DPI phones don't overheat, and `art.js`, `float.js` and `tracker.js` all pause on both `visibilitychange` and `pagehide`. In `static/css/site.css`, `100dvh` handles iOS browser bars, `env(safe-area-inset-*)` respects notches and home indicators, interactive controls stay at least `44px` tall, and `@media (hover: hover) and (pointer: fine)` keeps hover styles from sticking after a touch tap.
+
+## 10. `tests/`: checking your work
 
 - Every function named `test_...` is run by **pytest**. `assert` means "this must be true".
 - `tmp_path` is a fresh, empty folder pytest gives each test, so builds in tests never touch the real `dist/`.

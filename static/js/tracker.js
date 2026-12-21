@@ -222,7 +222,7 @@
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     if (lensCtx && lens) {
       const size = lens.clientWidth || 104;
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       if (lens.width !== Math.round(size * dpr)) lens.width = lens.height = Math.round(size * dpr);
       lensCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
       lensCtx.clearRect(0, 0, size, size);
@@ -260,7 +260,7 @@
     if (!lensCtx || !lens) return;
     const size = lens.clientWidth;
     if (!size) return;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     if (lens.width !== Math.round(size * dpr)) lens.width = lens.height = Math.round(size * dpr);
     lensCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
     lensCtx.clearRect(0, 0, size, size);
@@ -280,7 +280,7 @@
 
   function draw(blobs, sample) {
     const { cellW, cellH } = sample;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     const width = window.innerWidth;
     const height = window.innerHeight;
     if (canvas.width !== Math.round(width * dpr) || canvas.height !== Math.round(height * dpr)) {
@@ -383,21 +383,38 @@
     if (label) label.textContent = text;
   }
 
+  function cameraFailureLabel(error) {
+    const name = error && error.name;
+    if (name === "NotAllowedError" || name === "PermissionDeniedError" || name === "SecurityError") {
+      return "camera blocked";
+    }
+    if (name === "NotFoundError" || name === "DevicesNotFoundError") {
+      return "no camera";
+    }
+    return "camera unavailable";
+  }
+
   async function cameraOn() {
     if (camera.starting || !moving()) return;
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      setCamLabel("no camera");
+      if (camButton) camButton.setAttribute("aria-pressed", "false");
+      setCamLabel("camera unavailable");
       return;
     }
     camera.starting = true;
+    camera.cancelled = false;
     let stream = null;
     let video = null;
+    let aborted = false;
     try {
       stream = await navigator.mediaDevices.getUserMedia({
         video: { facingMode: "user", width: { ideal: 320 }, height: { ideal: 240 } },
         audio: false,
       });
-      if (camera.cancelled || document.hidden) throw new Error("page left while the camera was starting");
+      if (camera.cancelled || document.hidden) {
+        aborted = true;
+        throw new Error("page left while the camera was starting");
+      }
       camera.stream = stream;
       video = document.createElement("video");
       video.muted = true;
@@ -408,7 +425,10 @@
       document.body.append(video);
       camera.video = video;
       await video.play();
-      if (camera.cancelled || document.hidden) throw new Error("page left while the camera was starting");
+      if (camera.cancelled || document.hidden) {
+        aborted = true;
+        throw new Error("page left while the camera was starting");
+      }
       camera.grab = document.createElement("canvas");
       previous = null;
       if (camButton) camButton.setAttribute("aria-pressed", "true");
@@ -418,7 +438,8 @@
       if (video) video.remove();
       if (camera.stream === stream) camera.stream = null;
       if (camera.video === video) camera.video = null;
-      setCamLabel("camera off");
+      if (camButton) camButton.setAttribute("aria-pressed", "false");
+      setCamLabel(aborted || camera.cancelled || document.hidden ? "camera off" : cameraFailureLabel(error));
     } finally {
       camera.starting = false;
       camera.cancelled = false;
@@ -467,7 +488,13 @@
       start();
     }
   });
-  window.addEventListener("pagehide", cameraOff);
+  window.addEventListener("pagehide", () => {
+    cameraOff();
+    stop();
+  });
+  window.addEventListener("pageshow", () => {
+    if (!document.hidden) start();
+  });
 
   new MutationObserver(() => syncMotion()).observe(body, {
     attributes: true,

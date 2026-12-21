@@ -15,7 +15,9 @@
   --sans: -apple-system, "Helvetica Neue", Arial, "Liberation Sans", sans-serif;
   --serif: "Source Serif 4 Display", Georgia, "Times New Roman", serif;
   --top: env(safe-area-inset-top, 0px);
+  --right: env(safe-area-inset-right, 0px);
   --bottom: env(safe-area-inset-bottom, 0px);
+  --left: env(safe-area-inset-left, 0px);
   color-scheme: dark;
 }
 
@@ -150,10 +152,12 @@ a {
   text-underline-offset: 0.2em;
 }
 
-a:hover {
-  background: var(--fg);
-  color: var(--bg);
-  text-decoration: none;
+@media (hover: hover) and (pointer: fine) {
+  a:hover {
+    background: var(--fg);
+    color: var(--bg);
+    text-decoration: none;
+  }
 }
 
 a:focus-visible,
@@ -177,14 +181,17 @@ button {
   color: var(--fg);
   background: var(--card);
   border: 1px solid var(--rule);
-  min-height: 36px;
-  padding: 0.35rem 0.75rem;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0.5rem 0.75rem;
   cursor: pointer;
 }
 
-.button:hover {
-  background: var(--fg);
-  color: var(--bg);
+@media (hover: hover) and (pointer: fine) {
+  .button:hover {
+    background: var(--fg);
+    color: var(--bg);
+  }
 }
 
 .skip {
@@ -236,7 +243,7 @@ button {
 .column {
   max-width: 420px;
   margin: 0 auto;
-  padding: calc(var(--top) + 44px) 20px 24px;
+  padding: calc(var(--top) + 44px) calc(var(--right) + 20px) 24px calc(var(--left) + 20px);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -314,9 +321,11 @@ button {
   height: 24px;
 }
 
-.round:hover {
-  background: var(--fg);
-  color: var(--bg);
+@media (hover: hover) and (pointer: fine) {
+  .round:hover {
+    background: var(--fg);
+    color: var(--bg);
+  }
 }
 
 /* Cards: dark and semi-transparent so the ASCII field and tracker show through, text stays crisp. */
@@ -339,10 +348,12 @@ a.card {
   min-height: 72px;
 }
 
-a.card:hover {
-  background: var(--panel);
-  color: var(--fg);
-  border-color: var(--fg);
+@media (hover: hover) and (pointer: fine) {
+  a.card:hover {
+    background: var(--panel);
+    color: var(--fg);
+    border-color: var(--fg);
+  }
 }
 
 .card-art {
@@ -411,20 +422,25 @@ a.card:hover {
 .now li {
   display: flex;
   flex-direction: column;
-  margin-bottom: 8px;
+  margin-bottom: 4px;
 }
 
 .now-title {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   font-family: var(--serif);
   font-size: 18px;
   line-height: 1.2;
   text-decoration: none;
 }
 
-.now-title:hover {
-  background: none;
-  color: var(--accent);
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  .now-title:hover {
+    background: none;
+    color: var(--accent);
+    text-decoration: underline;
+  }
 }
 
 .finished {
@@ -432,6 +448,12 @@ a.card:hover {
   padding-left: 1.2rem;
   display: grid;
   gap: 0.45rem;
+}
+
+.finished a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
 }
 
 .finished li::marker {
@@ -451,7 +473,7 @@ a.card:hover {
 
 .cam {
   position: fixed;
-  right: 14px;
+  right: calc(var(--right) + 14px);
   bottom: calc(var(--bottom) + 14px);
   z-index: 5;
   min-height: 44px;
@@ -484,7 +506,7 @@ a.card:hover {
 .footer {
   max-width: 420px;
   margin: 0 auto;
-  padding: 1rem 1.25rem calc(var(--bottom) + 4.5rem);
+  padding: 1rem calc(var(--right) + 1.25rem) calc(var(--bottom) + 4.5rem) calc(var(--left) + 1.25rem);
   text-align: center;
   font-size: 0.78rem;
   color: var(--dim);
@@ -495,6 +517,12 @@ a.card:hover {
 }
 
 .footer a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 0.5rem;
   color: var(--dim);
 }
 
@@ -561,10 +589,12 @@ a.card:hover {
   background: radial-gradient(closest-side, var(--bg) 30%, transparent);
 }
 
-.floater-link:hover {
-  opacity: 1;
-  background: radial-gradient(closest-side, var(--bg) 35%, transparent);
-  color: var(--accent);
+@media (hover: hover) and (pointer: fine) {
+  .floater-link:hover {
+    opacity: 1;
+    background: radial-gradient(closest-side, var(--bg) 35%, transparent);
+    color: var(--accent);
+  }
 }
 
 .floater-icon svg {
@@ -732,7 +762,7 @@ html.window-deep .cam {
   height: 100dvh;
   max-height: none;
   margin: 0 auto;
-  padding: var(--top) 0 var(--bottom);
+  padding: var(--top) var(--right) var(--bottom) var(--left);
   border: 0;
   color: var(--fg);
   /* Clear at the top so the WebGL ASCII field (re-formed into the cover) shows through; dark under the title page. */
@@ -922,8 +952,8 @@ html:not(.has-windows) dialog.window .window-buttons {
 
 .window.max {
   position: fixed;
-  inset: var(--top) 0 var(--bottom) 0;
-  width: 100%;
+  inset: var(--top) var(--right) var(--bottom) var(--left);
+  width: auto;
   max-width: none;
   height: calc(100dvh - var(--top) - var(--bottom));
   max-height: none;
@@ -954,9 +984,11 @@ html:not(.has-windows) dialog.window .window-buttons {
   place-items: center;
 }
 
-.window-buttons button:hover {
-  background: var(--fg);
-  color: var(--bg);
+@media (hover: hover) and (pointer: fine) {
+  .window-buttons button:hover {
+    background: var(--fg);
+    color: var(--bg);
+  }
 }
 
 .window-buttons span {
@@ -1012,16 +1044,21 @@ html:not(.has-windows) dialog.window .window-buttons {
 }
 
 .repo-name {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   font-family: var(--serif);
   font-size: 26px;
   line-height: 1.1;
   text-decoration: none;
 }
 
-.repo-name:hover {
-  background: none;
-  color: var(--accent);
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  .repo-name:hover {
+    background: none;
+    color: var(--accent);
+    text-decoration: underline;
+  }
 }
 
 .repo-desc {
@@ -1097,7 +1134,13 @@ html:not(.has-windows) dialog.window .window-buttons {
   min-height: 100dvh;
   display: grid;
   place-items: center;
-  padding: 1.25rem;
+  padding: calc(var(--top) + 1.25rem) calc(var(--right) + 1.25rem) calc(var(--bottom) + 1.25rem) calc(var(--left) + 1.25rem);
+}
+
+.plate a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
 }
 
 .plate {

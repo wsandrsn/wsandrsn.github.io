@@ -630,8 +630,8 @@ void main() {
 
   // Works out the grid for the current window size and redraws the scene.
   function resize() {
-    const w = canvas.clientWidth || window.innerWidth;
-    const h = canvas.clientHeight || window.innerHeight;
+    const w = window.innerWidth || canvas.clientWidth;
+    const h = window.innerHeight || canvas.clientHeight;
     const key = w + "x" + h;
     if (key === sizeKey) return false;
     sizeKey = key;
@@ -639,7 +639,9 @@ void main() {
     cellW = small ? 7 : 9;
     cellH = small ? 12 : 15;
     aspect = cellW / cellH;
-    const dpr = Math.min(window.devicePixelRatio || 1, w > 1200 ? 1.5 : 2);
+    const maxPixels = 1600000;
+    let dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    if (w * h * dpr * dpr > maxPixels) dpr = Math.sqrt(maxPixels / Math.max(1, w * h));
     canvas.width = Math.round(w * dpr);
     canvas.height = Math.round(h * dpr);
     cols = Math.ceil(w / cellW);
@@ -918,8 +920,8 @@ void main() {
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
     const colors = PALETTES[state.palette];
-    const w = canvas.clientWidth;
-    const h = canvas.clientHeight;
+    const w = window.innerWidth || canvas.clientWidth;
+    const h = window.innerHeight || canvas.clientHeight;
     ctx.setTransform(canvas.width / w, 0, 0, canvas.height / h, 0, 0);
     ctx.fillStyle = `rgb(${colors.bg.join(",")})`;
     ctx.fillRect(0, 0, w, h);
@@ -1021,8 +1023,8 @@ void main() {
 
   function setupInput() {
     const track = (event) => {
-      pointer.x = (event.clientX / Math.max(1, canvas.clientWidth)) * cols;
-      pointer.y = (event.clientY / Math.max(1, canvas.clientHeight)) * rows;
+      pointer.x = (event.clientX / Math.max(1, window.innerWidth || canvas.clientWidth)) * cols;
+      pointer.y = (event.clientY / Math.max(1, window.innerHeight || canvas.clientHeight)) * rows;
       pointer.last = performance.now();
     };
     window.addEventListener("pointermove", track, { passive: true });
@@ -1058,6 +1060,10 @@ void main() {
       }, 150);
     });
     document.addEventListener("visibilitychange", () => (document.hidden ? stop() : start()));
+    window.addEventListener("pagehide", stop);
+    window.addEventListener("pageshow", () => {
+      if (!document.hidden) start();
+    });
     const onMotionSetting = () => {
       if (saved.get("motion")) return; // a choice made with the button wins
       state.motion = !reducedMotion.matches;

@@ -30,16 +30,20 @@ Visitors can also switch the art style, the colors and the motion with the butto
 
 ## The art
 
-`static/js/art.js` draws everything in code; no images are involved. It splits the window into a grid of character cells, plots a scene into it (blueprint geometry, circuit traces, thorned spires, a sunburst and a drifting texture field), and a small WebGL shader turns each cell into a character or a dot every frame. Live effects: current running along the circuits, sparks on the spire tips, glitch tears with color fringing, a scanner sweep, and a lens that scrambles characters around the cursor. Clicking empty space sends a burst through the circuits.
+`static/js/art.js` draws the background in code. It splits the window into a grid of character cells, plots a scene seeded from your read books and repos (blueprint geometry with real counts, circuit traces, thorned spires, a sunburst and a drifting texture field), and runs a small WebGL shader that turns each cell into a character or a dot. Live effects: current running along the circuits, sparks on the spire tips, glitch tears with color fringing, a scanner sweep, and a lens that scrambles characters around the pointer. When a book opens from the shelf, the field re-forms into its cover with a short tear transition, then dissolves back into the blueprint when it closes.
 
-On top of the art, `static/js/float.js` scatters your links (as simple icons with a label) and a set of original line drawings (`static/img/float/`) at random spots on every visit, and lets them drift. Tiles hold still under a finger or mouse so they're easy to tap. To add a drawing, drop another SVG file into that folder; to remove one, delete it.
+On top of the field, `static/js/tracker.js` runs a blob-tracking layer (ported from `Abhishekjawahar/Blobtracker`, MIT) that draws tracking boxes, IDs, trails and coordinates over whatever moves on the page and under your finger. An opt-in camera toggle at the bottom right lets visitors track live motion on their own device (nothing is recorded, saved or uploaded); if a browser refuses the camera, such as Instagram's in-app browser, it fails quietly with a clear label.
 
-It's built to be considerate:
+`static/js/float.js` scatters your links (as original pixel-art file icons with file-name labels) and a set of original line drawings (`static/img/float/`) behind the centered link-in-bio column, and lets them drift. Tiles hold still under a finger or mouse so they're easy to tap. To add a drawing, drop another SVG file into that folder; to remove one, delete it. Multi-item sections (`repos.dir` and `playlists.dir`) open in retro windows managed by `static/js/windows.js`.
 
-- The real content is plain HTML on top, so the page works with JavaScript off.
-- If someone's device asks for reduced motion, the art shows one still frame. Anyone can pause it with the **motion** button.
-- It pauses when the tab isn't visible and caps itself at about 30 frames a second.
-- If a device can't run WebGL, it falls back to a still frame drawn with plain text.
+It's built to be considerate on a phone:
+
+- First load stays under 250 KB uncompressed before covers; book covers and playlist thumbs are lazy-loaded only when needed.
+- The real content is plain HTML on top, so links, finished books and repo lists still show with JavaScript off.
+- If someone's device asks for reduced motion, the art shows one still frame, cover swaps happen instantly, and animations stop. Anyone can pause motion with the **motion** button.
+- Every animation loop pauses when the page is hidden or backgrounded (`visibilitychange` and `pagehide`), and WebGL resolution is capped (at most 1.5x pixel ratio and 1.6M pixels) at about 30 frames a second.
+- If a device can't run WebGL, it falls back to a still frame drawn with plain 2D canvas text.
+- Tap targets are at least 44 px, layouts use `100dvh` with all four safe-area insets, and nothing depends on hover.
 
 ## Run it on your computer
 
@@ -70,12 +74,15 @@ content/bio.md          your bio, in your own words
 design/VISION.md        the design direction, in your words
 templates/              the page templates (Jinja2)
 static/css/site.css     the styles
-static/js/art.js        the moving ASCII art
+static/js/art.js        the moving ASCII art and cover morph
+static/js/tracker.js    the blob-tracking overlay and opt-in camera toggle
 static/js/float.js      the floating links and drawings
-static/img/             the drawings and link icons (original SVGs)
+static/js/windows.js    the retro windows (repos.dir, playlists.dir)
+static/img/             the drawings and pixel-art icons (original SVGs)
 static/js/spotify.js    loads Spotify's player only after a click
 static/js/shelf/        the read shelf and the open book (plain ES modules)
 static/fonts/           the one self-hosted serif, with its license
+THIRD_PARTY_NOTICES.md  MIT licenses for ported shelf and tracker code
 scripts/                build.py and the fetch scripts (Python)
 scripts/shelf.py        the shelf timeline, the data seed and the blueprint numbers
 scripts/spines.py       spine colors, read from the covers with Pillow
