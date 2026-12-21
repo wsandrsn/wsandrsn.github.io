@@ -124,6 +124,9 @@
   // Wire up card triggers.
   document.querySelectorAll("[data-open-window]").forEach((trigger) => {
     trigger.addEventListener("click", (event) => {
+      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+        return;
+      }
       const name = trigger.dataset.openWindow;
       if (!byName.has(name)) return;
       event.preventDefault();
