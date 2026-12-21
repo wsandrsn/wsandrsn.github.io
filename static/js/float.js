@@ -62,10 +62,10 @@
     const w = window.innerWidth;
     const h = window.innerHeight;
     const blocked = [];
-    const plate = document.querySelector(".plate");
-    if (plate) {
-      const r = plate.getBoundingClientRect();
-      if (r.bottom > 0 && r.top < h) blocked.push({ x: r.left, y: r.top, w: r.width, h: r.height });
+    const center = document.querySelector(".column") || document.querySelector(".plate");
+    if (center) {
+      const r = center.getBoundingClientRect();
+      if (r.bottom > 0 && r.top < h && w > 540) blocked.push({ x: r.left, y: r.top, w: r.width, h: r.height });
     }
     items.forEach((item) => {
       const rect = item.el.getBoundingClientRect();

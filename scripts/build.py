@@ -38,12 +38,20 @@ MODES = ("ascii", "dots")
 PALETTES = ("bone", "red", "cyan", "paper")
 DEFAULT_SEED = 7
 
-# Floating tiles: each link in [links] gets a simple icon (generic shapes, not
+# Floating tiles: each link in [links] gets an original pixel-art icon (not
 # the companies' logos), and every drawing in static/img/float/ drifts around too.
 FLOAT_DIR = STATIC / "img" / "float"
 ICON_DIR = STATIC / "img" / "icons"
 LINK_ICONS = {"github": "code", "goodreads": "book", "spotify": "wave"}
+LINK_GLYPHS = {"github": "glyph-code", "goodreads": "glyph-book", "spotify": "glyph-tape"}
+LINK_NAMES = {"github": "GitHub", "goodreads": "Goodreads", "spotify": "Spotify"}
+LINK_FILES = {"github": "github.lnk", "goodreads": "goodreads.lnk", "spotify": "spotify.lnk"}
 EXTRA_IMAGE = "dusk"  # the drawing that can carry the optional extra link
+
+
+def load_icon(name: str) -> str:
+    """Read an original SVG icon from static/img/icons/."""
+    return (ICON_DIR / f"{name}.svg").read_text(encoding="utf-8").strip()
 
 # The emblem above the name. It only uses box-drawing characters, which every
 # monospace font lines up, so it looks the same everywhere.
@@ -148,8 +156,15 @@ def build_floaters(links: list[dict[str, str]], seed: int) -> list[dict[str, str
     tiles = []
     for link in links:
         icon = LINK_ICONS.get(link["label"], "code")
-        svg = (ICON_DIR / f"{icon}.svg").read_text(encoding="utf-8").strip()
-        tiles.append({"kind": "link", "label": link["label"], "url": link["url"], "svg": svg})
+        tiles.append(
+            {
+                "kind": "link",
+                "label": link["label"],
+                "file": LINK_FILES.get(link["label"], f"{link['label']}.lnk"),
+                "url": link["url"],
+                "svg": load_icon(icon),
+            }
+        )
 
     extra = os.environ.get("SITE_EXTRA", "").strip()
     key = (seed * 7 + 13) & 0xFF
@@ -228,17 +243,36 @@ def collect(config: dict[str, Any], data_dir: Path, content_dir: Path, year: int
         for label, url in config.get("links", {}).items()
         if isinstance(url, str) and url.startswith("https://")
     ]
+    round_links = [
+        {
+            "label": LINK_NAMES.get(link["label"], link["label"]),
+            "url": link["url"],
+            "svg": load_icon(LINK_GLYPHS.get(link["label"], "glyph-code")),
+        }
+        for link in links
+    ]
+    icons = {
+        "tape": load_icon("wave"),
+        "folder": load_icon("code"),
+        "shelf": load_icon("shelf"),
+        "eye": load_icon("glyph-eye"),
+    }
+    spotify_link = config.get("links", {}).get("spotify", "")
+    spotify_profile = spotify_link if isinstance(spotify_link, str) and spotify_link.startswith("https://") else ""
 
-    # Which sections show up, and their numbers ([01], [02], ...).
+    # Which cards show up, in Direction B order: Listening, Reading, Building.
+    # Building stays hidden while there are no public repos.
     order = []
     users = config.get("github", {}).get("users", [])
-    if users:
-        order.append("building")
+    if spotify.get("items") or spotify_profile:
+        order.append("listening")
     if reading or read:
         order.append("reading")
-    if spotify.get("items"):
-        order.append("listening")
+    if repos:
+        order.append("building")
     nums = {key: f"{number:02d}" for number, key in enumerate(order, start=1)}
+
+    handle = site.get("handle") or (f"@{users[0]}" if users else "")
 
     fetched = [d["fetched_at"] for d in (github, goodreads, spotify) if d.get("fetched_at")]
     updated = max(fetched) if fetched else now_iso()
@@ -248,8 +282,11 @@ def collect(config: dict[str, Any], data_dir: Path, content_dir: Path, year: int
 
     return {
         "site": site,
+        "handle": handle,
         "art": art,
         "links": links,
+        "round_links": round_links,
+        "icons": icons,
         "floaters": build_floaters(links, art["seed"]),
         "bio": bio,
         "sigil": SIGIL,
@@ -261,6 +298,7 @@ def collect(config: dict[str, Any], data_dir: Path, content_dir: Path, year: int
         "shelf": shelf_books(read, data_dir),
         "numbers": blueprint_numbers(read, repos, year),
         "goodreads_profile": config.get("goodreads", {}).get("profile_url", ""),
+        "spotify_profile": spotify_profile,
         "spotify_items": spotify.get("items", []),
         "updated_iso": updated,
         "updated_label": readable_time(updated),

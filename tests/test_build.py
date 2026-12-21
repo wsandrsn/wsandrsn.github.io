@@ -82,8 +82,12 @@ def test_full_build_with_sample_data(tmp_path):
 def test_sections_stay_hidden_without_data(tmp_path):
     out = build.build(data_dir=tmp_path / "no-data-yet", out_dir=tmp_path / "dist")
     page = (out / "index.html").read_text(encoding="utf-8")
-    assert "Reading" not in page
-    assert "Listening" not in page
+    assert 'id="reading"' not in page
+    assert 'id="building"' not in page
+    assert 'id="repos"' not in page
+    assert 'id="playlists"' not in page
+    # Spotify card links to the configured profile even before playlists are added.
+    assert "https://open.spotify.com/user/" in page
 
 
 def test_seed_setting():

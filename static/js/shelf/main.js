@@ -78,7 +78,7 @@ async function start() {
   mountReader(dialog, books, { onStep: step, onClose: close });
   // The shelf takes the plain list's place.
   box.hidden = false;
-  box.closest(".panel")?.classList.add("has-shelf");
+  box.closest(".card, .panel")?.classList.add("has-shelf");
   mountShelf(box.querySelector(".shelf-row"), books, open);
 
   window.addEventListener("popstate", () => follow());
