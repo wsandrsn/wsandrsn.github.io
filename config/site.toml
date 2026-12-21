@@ -31,6 +31,7 @@ max_repos = 6
 profile_url = "https://www.goodreads.com/wesandrsn"   # the "more on Goodreads" link
 hide = []          # book titles (or Goodreads book IDs) to keep off the page
 max_read = 8       # how many finished books the page shows
+max_now = 1        # how many currently reading books the page shows, most recently marked first
 
 [spotify]
 # Paste playlist, album or track links here to turn on the "Listening" section, like:

@@ -203,7 +203,7 @@ def collect(config: dict[str, Any], data_dir: Path, content_dir: Path, year: int
         apply_summary(dict(book), summaries)
         for book in goodreads.get("currently_reading", [])
         if not is_hidden(book, hide)
-    ]
+    ][: config.get("goodreads", {}).get("max_now", 1)]
     read = [book for book in goodreads.get("read", []) if not is_hidden(book, hide)]
     repos = github.get("repos", [])
 

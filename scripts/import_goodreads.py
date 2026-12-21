@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import csv
 import io
+import re
 import sys
 from pathlib import Path
 from typing import Any
@@ -52,6 +53,16 @@ def parse_date(value: str) -> str:
     return f"{year:04d}-{month:02d}-{day:02d}"
 
 
+def shelf_position(row: dict[str, str], shelf: str) -> int:
+    """The book's place on its shelf, from a column like 'currently-reading (#5)'.
+
+    Goodreads numbers a shelf in the order books were put on it, so the highest
+    number is the one marked most recently.
+    """
+    match = re.search(re.escape(shelf) + r" \(#(\d+)\)", row.get("Bookshelves with positions") or "")
+    return int(match.group(1)) if match else 0
+
+
 def parse_export(csv_text: str) -> list[dict[str, Any]]:
     """Read the export and return one dictionary per book, with public fields only.
 
@@ -79,6 +90,7 @@ def parse_export(csv_text: str) -> list[dict[str, Any]]:
                 "read_at": parse_date(row.get("Date Read", "")),
                 "added_at": parse_date(row.get("Date Added", "")),
                 "shelf": shelf,
+                "position": shelf_position(row, shelf) if shelf else 0,
                 "shelves": [name for name in own_shelves if name and name not in BUILT_IN_SHELVES and name != shelf],
                 "cover": "",
             }
@@ -93,14 +105,18 @@ def is_hidden(book: dict[str, Any], hide: list[str]) -> bool:
 
 
 def pick_shelves(books: list[dict[str, Any]], hide: list[str]) -> dict[str, list[dict[str, Any]]]:
-    """Split the books into the two shelves the page shows, newest first, leaving out hidden ones."""
+    """Split the books into the two shelves the page shows, newest first, leaving out hidden ones.
+
+    Books added on the same day are ordered by their place on the shelf, so the one
+    marked most recently comes first.
+    """
     shelves: dict[str, list[dict[str, Any]]] = {key: [] for key in SHELF_KEYS.values()}
     for book in books:
         key = SHELF_KEYS.get(book.pop("shelf"))
         if key and not is_hidden(book, hide):
             shelves[key].append(book)
     for books_on_shelf in shelves.values():
-        books_on_shelf.sort(key=lambda book: book["read_at"] or book["added_at"], reverse=True)
+        books_on_shelf.sort(key=lambda book: (book["read_at"] or book["added_at"], book.get("position", 0)), reverse=True)
     return shelves
 
 
