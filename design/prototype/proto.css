@@ -248,6 +248,7 @@ body[data-dir="a"] .listen {
 }
 
 .strip-label {
+  pointer-events: none;
   position: absolute;
   right: 12px;
   top: 6px;
