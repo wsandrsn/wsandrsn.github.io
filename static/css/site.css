@@ -738,9 +738,24 @@ a.card {
   font-size: 8px;
 }
 
-/* Slid out: the spine of the book that is open, or about to open. */
+/* Slid out: the spine of the book that is open, or about to open; neighbours part slightly. */
 .slot.out {
-  transform: translateY(-14px);
+  transform: translateY(-20px);
+  z-index: 2;
+}
+
+.slot.lifting {
+  transform: translateY(var(--lift, -20px));
+  transition: none;
+  z-index: 2;
+}
+
+.slot.part-left {
+  transform: translateX(-6px);
+}
+
+.slot.part-right {
+  transform: translateX(6px);
 }
 
 .slot:focus-visible {
@@ -748,7 +763,7 @@ a.card {
   outline-offset: 2px;
 }
 
-/* ---------- the open book (cover lives in the WebGL field behind .glyph-slot) ---------- */
+/* ---------- the open 3D book (over the WebGL ASCII field's cover morph) ---------- */
 
 html.book-open,
 html.window-open {
@@ -777,8 +792,8 @@ html.window-deep .cam {
   padding: var(--top) var(--right) var(--bottom) var(--left);
   border: 0;
   color: var(--fg);
-  /* Clear at the top so the WebGL ASCII field (re-formed into the cover) shows through; dark under the title page. */
-  background: linear-gradient(to bottom, rgba(5, 5, 5, 0) 42%, rgba(5, 5, 5, 0.92) 62%);
+  /* Clear at the top so the WebGL ASCII field (re-formed into the cover) shows behind the 3D book. */
+  background: linear-gradient(to bottom, rgba(5, 5, 5, 0) 34%, rgba(5, 5, 5, 0.92) 56%);
   overflow: hidden;
 }
 
@@ -792,7 +807,7 @@ html.window-deep .cam {
 }
 
 body[data-palette="paper"] .reader {
-  background: linear-gradient(to bottom, rgba(235, 229, 214, 0) 42%, rgba(235, 229, 214, 0.94) 62%);
+  background: linear-gradient(to bottom, rgba(235, 229, 214, 0) 34%, rgba(235, 229, 214, 0.94) 56%);
 }
 
 .reader-bar {
@@ -821,9 +836,10 @@ body[data-palette="paper"] .reader {
 }
 
 .reader button:focus-visible,
-.reader a:focus-visible {
+.reader a:focus-visible,
+.book3d:focus-visible {
   outline: 1px solid var(--accent);
-  outline-offset: 2px;
+  outline-offset: 4px;
 }
 
 .reader-page {
@@ -832,27 +848,213 @@ body[data-palette="paper"] .reader {
   display: flex;
   flex-direction: column;
   touch-action: pan-y;
-  transform-origin: center;
   overflow-y: auto;
   overscroll-behavior: contain;
 }
 
-.glyph-slot {
-  flex: 1;
-  min-height: 120px;
-  margin: 4px 40px 0;
+/* Perspective stage for the single 3D book box. No overflow:hidden here so preserve-3d stays intact. */
+.book-stage {
+  flex: none;
+  min-height: min(292px, 44dvh);
+  padding: 12px 24px 18px;
+  display: grid;
+  place-items: center;
+  perspective: 1100px;
+  perspective-origin: 50% 50%;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grab;
+}
+
+.book-stage:active {
+  cursor: grabbing;
+}
+
+.book3d {
+  position: relative;
+  width: var(--bw, 180px);
+  height: var(--bh, 270px);
+  transform-style: preserve-3d;
+  -webkit-transform-style: preserve-3d;
+  will-change: transform;
+}
+
+.book-face {
+  position: absolute;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.face-front {
+  inset: 0;
+  transform: translateZ(calc(var(--bd, 24px) / 2));
+  background: var(--c, #2a2723);
+  color: var(--ink, #e9e4d4);
+  overflow: hidden;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.52), inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+}
+
+.book-cover-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+
+.book-cover-gen {
+  position: absolute;
+  inset: 10px;
+  padding: 16px 10px;
+  border: 1px solid currentColor;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  text-align: center;
+}
+
+.gen-title {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 17px;
+  line-height: 1.18;
+  overflow-wrap: break-word;
+  hyphens: auto;
+}
+
+.gen-author {
+  color: inherit;
+  opacity: 0.78;
+}
+
+.book-crease {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 12px;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    rgba(0, 0, 0, 0.34),
+    rgba(255, 255, 255, 0.14) 3px,
+    rgba(0, 0, 0, 0.12) 6px,
+    transparent 12px
+  );
+}
+
+.face-back {
+  inset: 0;
+  transform: rotateY(180deg) translateZ(calc(var(--bd, 24px) / 2));
+  background: linear-gradient(270deg, rgba(0, 0, 0, 0.28), transparent 14px), var(--c, #2a2723);
+  color: var(--ink, #e9e4d4);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.24);
+}
+
+.back-frame {
+  position: absolute;
+  inset: 10px;
+  padding: 16px 10px;
+  border: 1px solid currentColor;
+  opacity: 0.88;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  text-align: center;
+}
+
+.back-title {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 14.5px;
+  line-height: 1.22;
+  overflow-wrap: break-word;
+  hyphens: auto;
+}
+
+.back-author,
+.back-meta {
+  color: inherit;
+  opacity: 0.75;
+}
+
+.face-spine {
+  width: var(--bd, 24px);
+  height: var(--bh, 270px);
+  left: calc((var(--bw, 180px) - var(--bd, 24px)) / 2);
+  top: 0;
+  transform: rotateY(-90deg) translateZ(calc(var(--bw, 180px) / 2));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 0 10px;
+  overflow: hidden;
+  color: var(--ink, #e9e4d4);
+  background: linear-gradient(
+      90deg,
+      rgba(0, 0, 0, 0.32),
+      rgba(255, 255, 255, 0.12) 22%,
+      rgba(255, 255, 255, 0) 50%,
+      rgba(0, 0, 0, 0.32)
+    ),
+    var(--c, #2a2723);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.22);
+}
+
+.face-spine .st {
+  font-size: 12px;
+}
+
+.face-spine.thin .sa {
+  display: none;
+}
+
+.face-spine.thin .st {
+  font-size: 9.5px;
+}
+
+.face-pages {
+  width: var(--bd, 24px);
+  height: calc(var(--bh, 270px) - 6px);
+  left: calc((var(--bw, 180px) - var(--bd, 24px)) / 2);
+  top: 3px;
+  transform: rotateY(90deg) translateZ(calc(var(--bw, 180px) / 2 - 2px));
+  background:
+    linear-gradient(180deg, rgba(0, 0, 0, 0.18), transparent 12%, transparent 88%, rgba(0, 0, 0, 0.22)),
+    repeating-linear-gradient(90deg, #ded7c7 0 1px, #c2baa8 1px 3px);
+}
+
+.face-top {
+  width: calc(var(--bw, 180px) - 4px);
+  height: var(--bd, 24px);
+  left: 2px;
+  top: calc((var(--bh, 270px) - var(--bd, 24px)) / 2);
+  transform: rotateX(90deg) translateZ(calc(var(--bh, 270px) / 2 - 2px));
+  background: repeating-linear-gradient(0deg, #ded7c7 0 1px, #c4bcab 1px 3px);
+}
+
+.face-bottom {
+  width: calc(var(--bw, 180px) - 4px);
+  height: var(--bd, 24px);
+  left: 2px;
+  top: calc((var(--bh, 270px) - var(--bd, 24px)) / 2);
+  transform: rotateX(-90deg) translateZ(calc(var(--bh, 270px) / 2 - 2px));
+  background:
+    linear-gradient(rgba(0, 0, 0, 0.16), rgba(0, 0, 0, 0.16)),
+    repeating-linear-gradient(0deg, #ded7c7 0 1px, #c4bcab 1px 3px);
 }
 
 .titlepage {
   flex: none;
-  padding: 18px 40px 0 22px;
+  padding: 10px 40px 14px 22px;
 }
 
 #reader-title {
   margin: 0;
   font-family: var(--serif);
   font-weight: 400;
-  font-size: 28px;
+  font-size: 26px;
   line-height: 1.08;
   overflow-wrap: anywhere;
 }
@@ -868,6 +1070,70 @@ body[data-palette="paper"] .reader {
 .reader-author {
   margin: 10px 0 14px;
   color: var(--fg);
+}
+
+.reader-notes {
+  margin: 0 0 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.reader-section-label {
+  margin-bottom: 4px;
+  color: var(--dim);
+}
+
+.reader-note {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 16px;
+  line-height: 1.48;
+  color: var(--fg);
+}
+
+.reader-summary {
+  margin: 0;
+  font-family: var(--sans);
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--fg);
+  opacity: 0.86;
+}
+
+@media (min-width: 720px) {
+  .reader {
+    max-width: 56rem;
+    background: linear-gradient(to right, rgba(5, 5, 5, 0) 36%, rgba(5, 5, 5, 0.92) 54%);
+  }
+
+  body[data-palette="paper"] .reader {
+    background: linear-gradient(to right, rgba(235, 229, 214, 0) 36%, rgba(235, 229, 214, 0.94) 54%);
+  }
+
+  .reader-page {
+    display: grid;
+    grid-template-columns: minmax(260px, 1fr) minmax(280px, 1.05fr);
+    grid-template-rows: minmax(0, 1fr);
+    align-items: center;
+    gap: 28px;
+    overflow: hidden;
+    padding: 0 28px 0 18px;
+  }
+
+  .book-stage {
+    height: 100%;
+    min-height: 0;
+    padding: 12px 20px;
+  }
+
+  .titlepage {
+    max-height: 100%;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 12px 24px 18px 8px;
+  }
 }
 
 .facts {

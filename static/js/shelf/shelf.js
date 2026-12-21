@@ -50,12 +50,31 @@ export function spineOf(book) {
   return book ? slots.get(book.id) || null : null;
 }
 
-// The spine of the open book stands out of the row, as if half pulled from the shelf.
+// The spine of the open book stands out of the row, and its neighbours part slightly.
 let outSlot = null;
+let leftSlot = null;
+let rightSlot = null;
+
+function clearParting() {
+  outSlot?.classList.remove("out", "lifting");
+  if (outSlot) outSlot.style.removeProperty("--lift");
+  leftSlot?.classList.remove("part-left");
+  rightSlot?.classList.remove("part-right");
+  outSlot = null;
+  leftSlot = null;
+  rightSlot = null;
+}
+
 export function markOut(book) {
-  outSlot?.classList.remove("out");
-  outSlot = spineOf(book);
-  outSlot?.classList.add("out");
+  clearParting();
+  const slot = spineOf(book);
+  if (!slot) return;
+  outSlot = slot;
+  leftSlot = slot.previousElementSibling?.classList.contains("slot") ? slot.previousElementSibling : null;
+  rightSlot = slot.nextElementSibling?.classList.contains("slot") ? slot.nextElementSibling : null;
+  outSlot.classList.add("out");
+  leftSlot?.classList.add("part-left");
+  rightSlot?.classList.add("part-right");
 }
 
 // Scroll the row (only the row, never the page) so a book's spine is in view.
@@ -96,26 +115,126 @@ export function nearestSpine(row, clientX) {
 }
 
 /*
-  Fills `row` with the books' spines and calls onOpen(book, spine) when one is tapped.
-  The row starts scrolled to its right end, where the newest books are.
+  Fills `row` with the books' spines and calls onOpen(book, spine, alreadyLifted) when one is
+  tapped or dragged upward out of the row. The row starts scrolled to its right end, where the
+  newest books are.
 */
 export function mountShelf(row, books, onOpen) {
   row.replaceChildren(...books.map(makeSpine));
   let startX = 0;
   let startY = 0;
   let dragged = false;
+  let pullSlot = null;
+  let pulling = false;
+  let pullLift = 0;
+  let pullPointerId = null;
+
+  function endPull(commit) {
+    const slot = pullSlot;
+    const pid = pullPointerId;
+    pullSlot = null;
+    pulling = false;
+    pullPointerId = null;
+    const lifted = pullLift;
+    pullLift = 0;
+    if (pid !== null) {
+      try {
+        row.releasePointerCapture(pid);
+      } catch {
+        // Ignore if pointer capture was already released.
+      }
+    }
+    if (!slot) return;
+    slot.classList.remove("lifting");
+    slot.style.removeProperty("--lift");
+    if (commit && lifted <= -24) {
+      markOut(slot.book);
+      onOpen(slot.book, slot, true);
+    } else {
+      clearParting();
+    }
+  }
 
   // A finger on the shelf, before the tap ends: prefetch the spine it is closest to.
   row.addEventListener("pointerdown", (event) => {
+    if (event.button > 0) return;
     startX = event.clientX;
     startY = event.clientY;
     dragged = false;
-    const slot = event.target.closest(".slot") || nearestSpine(row, event.clientX);
-    prefetch(slot?.book);
+    pulling = false;
+    pullLift = 0;
+    pullPointerId = null;
+    pullSlot = event.target.closest(".slot") || nearestSpine(row, event.clientX);
+    prefetch(pullSlot?.book);
   });
-  row.addEventListener("pointermove", (event) => {
-    if (Math.hypot(event.clientX - startX, event.clientY - startY) > 10) dragged = true;
+
+  window.addEventListener("pointermove", (event) => {
+    if (!pullSlot) return;
+    const dx = event.clientX - startX;
+    const dy = event.clientY - startY;
+    if (!pulling && !dragged && Math.hypot(dx, dy) > 8) {
+      if (dy < -8 && Math.abs(dy) > Math.abs(dx) * 1.2) {
+        pulling = true;
+        pullPointerId = event.pointerId;
+        try {
+          row.setPointerCapture(pullPointerId);
+        } catch {
+          // Synthetic pointer events in tests may not have an active pointerId.
+        }
+        markOut(pullSlot.book);
+        pullSlot.classList.add("lifting");
+      } else {
+        dragged = true;
+        pullSlot = null;
+      }
+    }
+    if (pulling && pullSlot) {
+      pullLift = Math.max(-52, Math.min(0, dy));
+      pullSlot.style.setProperty("--lift", pullLift.toFixed(1) + "px");
+      if (pullLift <= -40) {
+        dragged = true;
+        endPull(true);
+      }
+    }
   });
+
+  // On touch screens, prevent vertical scroll only while actively pulling a spine upward.
+  row.addEventListener(
+    "touchmove",
+    (event) => {
+      if (!pulling && pullSlot && event.touches.length === 1) {
+        const touch = event.touches[0];
+        const dx = touch.clientX - startX;
+        const dy = touch.clientY - startY;
+        if (dy < -8 && Math.abs(dy) > Math.abs(dx) * 1.2) {
+          event.preventDefault();
+        }
+      } else if (pulling) {
+        event.preventDefault();
+      }
+    },
+    { passive: false }
+  );
+
+  const onRelease = () => {
+    if (pulling) {
+      dragged = true;
+      endPull(true);
+    } else {
+      pullSlot = null;
+    }
+  };
+
+  const onCancel = () => {
+    if (pulling) endPull(false);
+    pullSlot = null;
+  };
+
+  row.addEventListener("pointerup", onRelease);
+  row.addEventListener("pointercancel", onCancel);
+  window.addEventListener("pointerup", onRelease);
+  window.addEventListener("pointercancel", onCancel);
+
   row.addEventListener("click", (event) => {
     if (dragged) {
       dragged = false;
@@ -124,7 +243,7 @@ export function mountShelf(row, books, onOpen) {
     const direct = event.target.closest(".slot");
     // Keyboard activation (detail === 0) always uses the focused button; pointer taps fall back to nearestSpine.
     const slot = direct || (event.detail > 0 ? nearestSpine(row, event.clientX) : null);
-    if (slot) onOpen(slot.book, slot);
+    if (slot) onOpen(slot.book, slot, false);
   });
   row.scrollLeft = row.scrollWidth;
 }

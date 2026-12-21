@@ -1,19 +1,22 @@
 /*
-  main.js: starts the shelf. It loads shelf.json (written by scripts/build.py from Wesley's
-  Goodreads export), puts the spines in the Reading card, and keeps the open book in step with
-  the address: #book/<id> opens that book, so any one book can be linked to, and the phone's back
-  gesture (or the browser's Back button) closes it.
+  main.js: starts the shelf and the currently reading book viewer. It loads shelf.json (written by
+  scripts/build.py from Wesley's Goodreads export and content/summaries.toml), puts the spines in
+  the Reading card, wires the currently reading titles to open the same way, and keeps the open
+  book in step with the address: #book/<id> opens that book, so any one book can be linked to, and
+  the phone's back gesture (or the browser's Back button) closes it.
 
-  Without JavaScript none of this runs, and the plain list of finished books stays on the page.
+  Without JavaScript none of this runs, and the plain lists of books stay on the page.
 */
-import { motionOK, shelfBooks } from "./model.js";
-import { mountShelf } from "./shelf.js";
+import { motionOK, prefetch, shelfBooks } from "./model.js";
+import { markOut, mountShelf, spineOf } from "./shelf.js";
 import { closeBook, isOpen, mountReader, openBook, showInHand } from "./reader.js";
 
 const ADDRESS = /^#book\/([A-Za-z0-9_-]+)$/;
 
 let books = [];
+let reading = [];
 let byId = new Map();
+const readingLinks = new Map();
 
 function bookInAddress() {
   const match = ADDRESS.exec(window.location.hash);
@@ -35,16 +38,23 @@ function follow(direction) {
   });
 }
 
-// A tap on a spine adds a history entry, so Back closes the book again.
-function open(book, spine) {
+// A tap or upward drag on a spine adds a history entry, so Back closes the book again.
+function openFromSpine(book, spine, alreadyLifted) {
   if (isOpen()) return;
-  spine.classList.add("out"); // the slide-out, before the book comes off the shelf
+  markOut(book);
   const go = () => {
     window.history.pushState({ shelf: true }, "", "#book/" + book.id);
     follow();
   };
-  if (motionOK()) window.setTimeout(go, 220);
+  if (motionOK() && !alreadyLifted) window.setTimeout(go, 190);
   else go();
+}
+
+// Tapping one of the currently reading books opens it in the same 3D viewer.
+function openFromReading(book) {
+  if (isOpen()) return;
+  window.history.pushState({ shelf: true }, "", "#book/" + book.id);
+  follow();
 }
 
 // Previous and next replace the entry, so Back still goes straight back to the shelf.
@@ -63,23 +73,47 @@ function close() {
   }
 }
 
-async function start() {
-  const box = document.querySelector("[data-shelf]");
-  const dialog = document.querySelector("#reader");
-  if (!box || !dialog || typeof dialog.showModal !== "function") return; // very old browsers keep the list
+function originOf(book) {
+  return spineOf(book) || (book ? readingLinks.get(book.id) || null : null);
+}
 
-  const response = await fetch(box.dataset.shelf);
+async function start() {
+  const sourceEl = document.querySelector("[data-shelf]");
+  const dialog = document.querySelector("#reader");
+  if (!sourceEl || !dialog || typeof dialog.showModal !== "function") return; // very old browsers keep the list
+
+  const response = await fetch(sourceEl.dataset.shelf);
   if (!response.ok) return;
   const data = await response.json();
   books = shelfBooks(data.books || []);
-  if (!books.length) return;
-  byId = new Map(books.map((book) => [book.id, book]));
+  reading = shelfBooks(data.reading || []);
+  if (!books.length && !reading.length) return;
+  byId = new Map([...books, ...reading].map((book) => [book.id, book]));
 
-  mountReader(dialog, books, { onStep: step, onClose: close });
-  // The shelf takes the plain list's place.
-  box.hidden = false;
-  box.closest(".card, .panel")?.classList.add("has-shelf");
-  mountShelf(box.querySelector(".shelf-row"), books, open);
+  document.querySelectorAll(".now-title[data-book-id]").forEach((link) => {
+    const id = link.dataset.bookId;
+    const book = byId.get(id);
+    if (!book) return;
+    readingLinks.set(id, link);
+    link.addEventListener("pointerdown", () => prefetch(book));
+    link.addEventListener("click", (event) => {
+      // Let modified clicks (new tab/window) follow the Goodreads URL naturally.
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button > 0) return;
+      event.preventDefault();
+      openFromReading(book);
+    });
+  });
+
+  mountReader(dialog, { read: books, reading }, { onStep: step, onClose: close, originOf });
+
+  if (books.length) {
+    const shelfBox = document.querySelector(".shelf");
+    if (shelfBox) {
+      shelfBox.hidden = false;
+      shelfBox.closest(".card, .panel")?.classList.add("has-shelf");
+      mountShelf(shelfBox.querySelector(".shelf-row"), books, openFromSpine);
+    }
+  }
 
   window.addEventListener("popstate", () => follow());
   window.addEventListener("hashchange", () => follow());
