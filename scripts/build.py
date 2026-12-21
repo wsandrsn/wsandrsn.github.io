@@ -26,7 +26,7 @@ from jinja2 import Environment, FileSystemLoader
 
 from common import CONFIG_PATH, DATA_DIR, ROOT, load_config, load_json, now_iso
 from fetch_goodreads import is_hidden
-from shelf import blueprint_numbers, data_seed, shelf_books
+from shelf import apply_summary, blueprint_numbers, data_seed, load_summaries, reading_books, shelf_books
 
 TEMPLATES = ROOT / "templates"
 STATIC = ROOT / "static"
@@ -198,7 +198,12 @@ def collect(config: dict[str, Any], data_dir: Path, content_dir: Path, year: int
     year = year or datetime.now(timezone.utc).year
 
     hide = config.get("goodreads", {}).get("hide", [])
-    reading = [book for book in goodreads.get("currently_reading", []) if not is_hidden(book, hide)]
+    summaries = load_summaries(content_dir / "summaries.toml")
+    reading = [
+        apply_summary(dict(book), summaries)
+        for book in goodreads.get("currently_reading", [])
+        if not is_hidden(book, hide)
+    ]
     read = [book for book in goodreads.get("read", []) if not is_hidden(book, hide)]
     repos = github.get("repos", [])
 
@@ -279,8 +284,9 @@ def collect(config: dict[str, Any], data_dir: Path, content_dir: Path, year: int
         "repos": repos,
         "github_profile": f"https://github.com/{users[0]}" if users else "",
         "reading": reading,
+        "reading_shelf": reading_books(reading, data_dir, summaries),
         "finished": read[: config.get("goodreads", {}).get("max_read", 8)],
-        "shelf": shelf_books(read, data_dir),
+        "shelf": shelf_books(read, data_dir, summaries),
         "numbers": blueprint_numbers(read, repos, year),
         "goodreads_profile": config.get("goodreads", {}).get("profile_url", ""),
         "spotify_profile": spotify_profile,
@@ -311,8 +317,9 @@ def build(
     shelf_modules = out_dir / "static" / "js" / "shelf"
     modules_version = folder_version(shelf_modules)
     version_imports(shelf_modules, modules_version)
-    # The whole read shelf, for the shelf view. The page asks for it after it has loaded.
-    shelf_json = json.dumps({"books": context["shelf"]}, ensure_ascii=False, separators=(",", ":"))
+    # The whole read shelf and currently reading list, for the interactive book view.
+    shelf_payload = {"books": context["shelf"], "reading": context["reading_shelf"]}
+    shelf_json = json.dumps(shelf_payload, ensure_ascii=False, separators=(",", ":"))
     (out_dir / "shelf.json").write_text(shelf_json, encoding="utf-8")
     context["shelf_module"] = f"/static/js/shelf/main.js?v={modules_version}"
     context["shelf_data"] = f"/shelf.json?v={hashlib.sha1(shelf_json.encode('utf-8')).hexdigest()[:10]}"

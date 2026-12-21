@@ -1,28 +1,45 @@
 /*
   Ported from aloglu/bookshelf, web/src/engine/reader.js (the visitor's view only).
   Copyright (c) 2026 Abdullah Aloğlu. MIT License; the full text is in THIRD_PARTY_NOTICES.md.
-  Changed for this site: a flat 2D flight instead of the 3D one, the cover drawn in glyphs instead of
-  a cover plate, a native <dialog>, and no editing, reading log, notes, search links or menus.
+  Changed for this site: a CSS 3D book box over the WebGL ASCII field's cover morph, a native
+  <dialog> with summary/note layout, and no editing, reading log, search links or menus.
 
-  reader.js: the open book. It comes out of its spine's place on the shelf, shows the cover and the
-  title page, steps to the previous or next book, and goes back into its gap when it is closed.
-  The open book is a modal dialog: focus moves into it, and back to the spine when it closes.
+  reader.js: the open book. It lifts out of its spine (or reading list item), flies to the center
+  while turning from spine to cover in 3D, shows the title, author, and summary, steps to the
+  previous or next book, and returns to its slot in reverse when closed.
 */
+import {
+  fillBook,
+  flyIn,
+  flyOut,
+  mountBook3D,
+  resetPose,
+  setActive,
+  sizeBook,
+  stopMotion,
+} from "./book3d.js";
 import { EASE, coverOf, lastName, motionOK, prefetch, splitTitle } from "./model.js";
 import { markOut, showSpine, spineOf } from "./shelf.js";
 
 let dialog = null;
-let page = null; // the part that flies in from the shelf and can be swiped
-let slotEl = null; // where the ASCII field re-forms into the open book's cover
-let books = [];
+let page = null;
+let stageEl = null;
+let titlepageEl = null;
+let readList = [];
+let readingList = [];
+let originResolver = null;
 let current = null;
 let currentSource = null;
-let busy = false; // a flight in or out is under way (main.js lets one finish before the next starts)
+let busy = false;
 
 const $ = (selector) => dialog.querySelector(selector);
 
 // "2026-10-18" -> "2026.10.18": the gallery's date style.
 const dotted = (date) => (date || "").replaceAll("-", ".");
+
+function listOf(book) {
+  return readingList.includes(book) ? readingList : readList;
+}
 
 function addFact(list, label, value) {
   if (!value) return;
@@ -33,46 +50,72 @@ function addFact(list, label, value) {
   list.append(term, detail);
 }
 
-// Write one book into the dialog: folio, title page, facts, caption.
+// Write one book into the dialog: folio, 3D faces, summary/note, facts, caption.
 function fill(book) {
   current = book;
-  const index = books.indexOf(book);
-  const pad = String(books.length).length;
-  $(".reader-count").textContent = `${String(index + 1).padStart(pad, "0")} / ${books.length}`;
+  const list = listOf(book);
+  const index = list.indexOf(book);
+  const pad = String(list.length).length;
+  const prefix = list === readingList ? "reading  " : "";
+  $(".reader-count").textContent = `${prefix}${String(index + 1).padStart(pad, "0")} / ${list.length}`;
+
   const [title, subtitle] = splitTitle(book.title);
   $("#reader-title").textContent = title;
   $(".reader-sub").textContent = subtitle;
   $(".reader-sub").hidden = !subtitle;
   $(".reader-author").textContent = book.author;
+
+  // Summary and optional personal note from content/summaries.toml.
+  const note = (book.note || "").trim();
+  const summary = (book.summary || "").trim();
+  const takeBox = $(".reader-take");
+  const aboutBox = $(".reader-about");
+  const notesBox = $(".reader-notes");
+  $(".reader-note").textContent = note;
+  takeBox.hidden = !note;
+  $(".reader-summary").textContent = summary;
+  aboutBox.hidden = !summary;
+  notesBox.hidden = !note && !summary;
+
   const facts = $(".facts");
   facts.replaceChildren();
   addFact(facts, "Pages", book.pages);
   addFact(facts, "Published", book.year);
   addFact(facts, "Binding", book.binding);
-  addFact(facts, book.date_kind === "read" ? "Read" : "Shelved", dotted(book.date));
+  if (book.date_kind === "reading") {
+    addFact(facts, "Status", "Reading");
+  } else {
+    addFact(facts, book.date_kind === "read" ? "Read" : "Shelved", dotted(book.date));
+  }
+
   const link = $(".reader-link a");
   link.href = book.url || "";
   link.parentElement.hidden = !book.url;
   $(".reader-caption").textContent = `${lastName(book.author)}  ${book.year || ""}`.trim();
-  markOut(book);
-  showSpine(book, false);
-  // The neighbours are the likeliest next books.
-  prefetch(books[index + 1]);
-  prefetch(books[index - 1]);
+
+  if (list === readList) {
+    markOut(book);
+    showSpine(book, false);
+  } else {
+    markOut(null);
+  }
+
+  // Paint the 3D book faces immediately with spine colors, then swap in the cover image once decoded.
+  fillBook(book, null);
+  prefetch(list[(index + 1) % list.length]);
+  prefetch(list[(index - 1 + list.length) % list.length]);
   drawCover(book);
 }
 
+// Compute the screen rectangle behind .book-stage where the ASCII field re-forms into the cover.
 function coverRect(source) {
-  // Walk offsetParent up to `dialog` instead of calling getBoundingClientRect() on `slotEl`,
-  // because `page` may be mid-flight under a transform, and subtract `page` scroll so a
-  // scrolled short viewport keeps the cover aligned with its slot.
   const dialogRect = dialog.getBoundingClientRect();
-  const slotW = slotEl.clientWidth;
-  const slotH = slotEl.clientHeight;
+  const slotW = stageEl.clientWidth;
+  const slotH = stageEl.clientHeight;
   if (!slotW || !slotH) return null;
   let ox = 0;
   let oy = 0;
-  for (let el = slotEl; el && el !== dialog; el = el.offsetParent) {
+  for (let el = stageEl; el && el !== dialog; el = el.offsetParent) {
     ox += el.offsetLeft;
     oy += el.offsetTop;
   }
@@ -89,23 +132,9 @@ async function drawCover(book) {
   const source = await coverOf(book);
   if (current !== book || !dialog.open) return; // stepped on, or closed, while the cover loaded
   currentSource = source;
+  fillBook(book, source);
   const rect = coverRect(source);
   if (rect) window.hubField?.showCover(source, rect);
-}
-
-/*
-  The flight, flattened from the original's 3D path: the page starts as the spine, standing where it
-  stands on the shelf (thin, and as tall as the spine), and grows into the open book.
-*/
-function spinePose(book) {
-  const spine = spineOf(book);
-  if (!spine?.isConnected) return null;
-  const from = spine.getBoundingClientRect();
-  const to = page.getBoundingClientRect();
-  if (!from.width || !to.width) return null;
-  const dx = from.left + from.width / 2 - (to.left + to.width / 2);
-  const dy = from.top + from.height / 2 - (to.top + to.height / 2);
-  return `translate(${dx}px, ${dy}px) scale(${from.width / to.width}, ${from.height / to.height})`;
 }
 
 function settled(animation) {
@@ -119,51 +148,90 @@ export async function openBook(book) {
   document.documentElement.classList.add("book-open");
   dialog.showModal();
   $(".close").focus({ preventScroll: true });
+  page.scrollTop = 0;
   fill(book);
   document.dispatchEvent(new CustomEvent("shelf:open", { detail: { book } }));
-  const pose = motionOK() && spinePose(book);
-  if (pose) {
-    dialog.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, easing: EASE });
-    await settled(page.animate([{ transform: pose, opacity: 0.6 }, { transform: "none", opacity: 1 }], { duration: 480, easing: EASE }));
+
+  const origin = originResolver ? originResolver(book) : spineOf(book);
+  const fromSpine = Boolean(spineOf(book));
+  if (motionOK()) {
+    dialog.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 280, easing: EASE });
+    titlepageEl.animate(
+      [
+        { opacity: 0, transform: "translateY(14px)" },
+        { opacity: 1, transform: "none" },
+      ],
+      { duration: 360, delay: 90, easing: EASE, fill: "backwards" }
+    );
+    await flyIn(origin, fromSpine);
+  } else {
+    setActive(true);
+    resetPose();
   }
+
   // Once the book is out, the page behind it steps away and only the field is left around it.
   document.documentElement.classList.add("book-deep");
   busy = false;
 }
 
-// Next and previous swap the book in your hands: the page slides a little and fades through.
+// Next and previous swap the book in your hands.
 function showInHand(book, direction) {
   if (book === current) return;
-  const from = books.indexOf(current);
+  const list = listOf(book);
+  const from = list.indexOf(current);
+  page.scrollTop = 0;
   fill(book);
+  resetPose();
   if (motionOK()) {
-    const sign = direction || (books.indexOf(book) > from ? 1 : -1);
-    page.animate([{ opacity: 0.15, transform: `translateX(${sign * 14}px)` }, { opacity: 1, transform: "none" }], { duration: 300, easing: EASE });
+    const sign = direction || (list.indexOf(book) > from ? 1 : -1);
+    page.animate(
+      [
+        { opacity: 0.2, transform: `translateX(${sign * 14}px)` },
+        { opacity: 1, transform: "none" },
+      ],
+      { duration: 280, easing: EASE }
+    );
   }
 }
 
-// Put back: the page shrinks into its spine's gap on the shelf, then the dialog closes.
+// Put back: the 3D book returns to its slot in reverse, then the dialog closes.
 export async function closeBook() {
   if (!dialog.open) return;
   busy = true;
   const book = current;
+  const origin = originResolver ? originResolver(book) : spineOf(book);
+  const fromSpine = Boolean(spineOf(book));
   document.documentElement.classList.remove("book-deep"); // the shelf comes back for the book to go into
-  const pose = motionOK() && spinePose(book);
-  if (pose) {
-    dialog.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 360, delay: 60, easing: "ease-in", fill: "forwards" });
-    await settled(page.animate([{ transform: "none", opacity: 1 }, { transform: pose, opacity: 0.6 }], { duration: 380, easing: "cubic-bezier(.5, 0, .3, 1)", fill: "forwards" }));
+
+  if (motionOK()) {
+    const titleAnim = titlepageEl.animate([{ opacity: 1 }, { opacity: 0 }], {
+      duration: 220,
+      easing: "ease-in",
+      fill: "forwards",
+    });
+    const dialogAnim = dialog.animate([{ opacity: 1 }, { opacity: 0 }], {
+      duration: 320,
+      delay: 80,
+      easing: "ease-in",
+      fill: "forwards",
+    });
+    await Promise.all([flyOut(origin, fromSpine), settled(titleAnim), settled(dialogAnim)]);
+  } else {
+    stopMotion();
+    setActive(false);
   }
+
   dialog.close();
   dialog.getAnimations().forEach((a) => a.cancel());
   page.getAnimations().forEach((a) => a.cancel());
+  titlepageEl.getAnimations().forEach((a) => a.cancel());
   currentSource = null;
   window.hubField?.clear();
   markOut(null);
   document.documentElement.classList.remove("book-open");
   current = null;
   busy = false;
-  // Focus goes back to the spine of the book that was open, scrolling to it if a link opened the book.
-  spineOf(book)?.focus();
+  origin?.focus();
   document.dispatchEvent(new CustomEvent("shelf:close", { detail: { book } }));
 }
 
@@ -179,62 +247,86 @@ export function currentBook() {
   Wires up the <dialog> already in the page. The reader doesn't change the address itself:
   `onStep(book)` and `onClose()` ask main.js to, and the address change opens or closes the book.
 */
-export function mountReader(el, list, { onStep, onClose }) {
+export function mountReader(el, collections, { onStep, onClose, originOf }) {
   dialog = el;
-  books = list;
+  readList = collections.read || [];
+  readingList = collections.reading || [];
+  originResolver = originOf || null;
   page = $(".reader-page");
-  slotEl = $(".glyph-slot");
+  stageEl = $(".book-stage");
+  titlepageEl = $(".titlepage");
+
+  mountBook3D(stageEl, { onClose });
 
   let resizeTimer = 0;
   window.addEventListener("resize", () => {
-    if (!dialog.open || !currentSource) return;
+    if (!dialog.open || !current) return;
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(() => {
-      if (!dialog.open || !currentSource) return;
-      const rect = coverRect(currentSource);
-      if (rect) window.hubField?.showCover(currentSource, rect);
+      if (!dialog.open || !current) return;
+      sizeBook(current, currentSource);
+      if (currentSource) {
+        const rect = coverRect(currentSource);
+        if (rect) window.hubField?.showCover(currentSource, rect);
+      }
     }, 180);
   });
 
   const step = (direction) => {
     if (!current || busy) return;
-    const index = books.indexOf(current);
-    onStep(books[(index + direction + books.length) % books.length], direction);
+    const list = listOf(current);
+    if (list.length < 2) return;
+    const index = list.indexOf(current);
+    onStep(list[(index + direction + list.length) % list.length], direction);
   };
 
   $(".close").addEventListener("click", onClose);
-  dialog.querySelectorAll("[data-step]").forEach((button) => button.addEventListener("click", () => step(Number(button.dataset.step))));
+  dialog
+    .querySelectorAll("[data-step]")
+    .forEach((button) => button.addEventListener("click", () => step(Number(button.dataset.step))));
+
   // Escape fires "cancel"; the dialog would close itself, but closing goes through the address instead.
   dialog.addEventListener("cancel", (event) => {
     event.preventDefault();
     onClose();
   });
+
   // A tap on the dark space around the page, outside every control, also puts the book back.
   dialog.addEventListener("click", (event) => {
-    if (event.target === dialog) onClose();
+    if (event.target === dialog || event.target === page) onClose();
   });
+
   dialog.addEventListener("keydown", (event) => {
     if (event.target.closest("a")) return;
     if (event.key === "ArrowRight") step(1);
     if (event.key === "ArrowLeft") step(-1);
   });
 
-  // A swipe across the page steps to the next or previous book.
+  // Swipe down on the bar or summary (when scrolled to top) closes the book; horizontal swipe steps.
   let startX = null;
   let startY = 0;
-  page.addEventListener("pointerdown", (event) => {
-    if (event.pointerType === "mouse") return;
+  let startScrollTop = 0;
+  dialog.addEventListener("pointerdown", (event) => {
+    if (event.pointerType === "mouse" || event.target.closest(".book-stage")) return;
     startX = event.clientX;
     startY = event.clientY;
+    startScrollTop = page.scrollTop;
   });
-  page.addEventListener("pointerup", (event) => {
+  dialog.addEventListener("pointerup", (event) => {
     if (startX === null) return;
     const dx = event.clientX - startX;
     const dy = event.clientY - startY;
     startX = null;
-    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) step(dx < 0 ? 1 : -1);
+    if (startScrollTop <= 2 && dy > 80 && dy > Math.abs(dx) * 1.5) {
+      onClose();
+    } else if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.6) {
+      step(dx < 0 ? 1 : -1);
+    }
   });
-  page.addEventListener("pointercancel", () => (startX = null));
+  dialog.addEventListener("pointercancel", () => {
+    startX = null;
+  });
+
   page.addEventListener(
     "scroll",
     () => {
