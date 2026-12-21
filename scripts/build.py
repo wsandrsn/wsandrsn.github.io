@@ -87,6 +87,34 @@ def file_version(path: Path) -> str:
     return hashlib.sha1(path.read_bytes()).hexdigest()[:10]
 
 
+def folder_version(folder: Path) -> str:
+    """One fingerprint for all the JavaScript modules in a folder.
+
+    The shelf is several ES modules that import each other. They change together, so they share one
+    version: if any of them changes, every one of them gets a new address and nothing stale is mixed in.
+    """
+    digest = hashlib.sha1()
+    for path in sorted(folder.glob("*.js")):
+        digest.update(path.name.encode("utf-8"))
+        digest.update(path.read_bytes())
+    return digest.hexdigest()[:10]
+
+
+# `from "./model.js"` in a module: a sibling module it imports.
+SIBLING_IMPORT = re.compile(r'(from\s+"\./[\w-]+\.js)(")')
+
+
+def version_imports(folder: Path, version: str) -> None:
+    """Add `?v=<version>` to every import of a sibling module, in the built copies.
+
+    The page asks for main.js?v=..., but main.js asks for model.js by a plain name, which a browser
+    may have cached from an older build. Versioning the imports too keeps all of them in step.
+    """
+    for path in sorted(folder.glob("*.js")):
+        text = path.read_text(encoding="utf-8")
+        path.write_text(SIBLING_IMPORT.sub(rf"\1?v={version}\2", text), encoding="utf-8")
+
+
 def stars(rating: float) -> str:
     """4 -> '★★★★☆', and 3.5 -> '★★★½☆' (Goodreads has half stars now)."""
     rating = max(0.0, min(5.0, float(rating or 0)))
@@ -257,6 +285,14 @@ def build(
     shutil.copytree(STATIC, out_dir / "static")
     if (data_dir / "media").exists():
         shutil.copytree(data_dir / "media", out_dir / "media")
+    shelf_modules = out_dir / "static" / "js" / "shelf"
+    modules_version = folder_version(shelf_modules)
+    version_imports(shelf_modules, modules_version)
+    # The whole read shelf, for the shelf view. The page asks for it after it has loaded.
+    shelf_json = json.dumps({"books": context["shelf"]}, ensure_ascii=False, separators=(",", ":"))
+    (out_dir / "shelf.json").write_text(shelf_json, encoding="utf-8")
+    context["shelf_module"] = f"/static/js/shelf/main.js?v={modules_version}"
+    context["shelf_data"] = f"/shelf.json?v={hashlib.sha1(shelf_json.encode('utf-8')).hexdigest()[:10]}"
 
     env = Environment(
         loader=FileSystemLoader(TEMPLATES),
@@ -282,10 +318,6 @@ def build(
         f"  <url><loc>{url}/</loc><lastmod>{context['updated_iso'][:10]}</lastmod></url>\n"
         "</urlset>\n",
         encoding="utf-8",
-    )
-    # The whole read shelf, for the shelf view. The page asks for it only when it needs it.
-    (out_dir / "shelf.json").write_text(
-        json.dumps({"books": context["shelf"]}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8"
     )
     (out_dir / ".nojekyll").write_text("", encoding="utf-8")  # serve files exactly as built
     return out_dir

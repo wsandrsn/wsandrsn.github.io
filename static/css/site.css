@@ -11,7 +11,18 @@
   --rule: rgba(233, 228, 212, 0.3);
   --font: ui-monospace, "SFMono-Regular", "SF Mono", Menlo, Consolas, "Liberation Mono",
     "DejaVu Sans Mono", monospace;
+  --serif: "Source Serif 4 Display", Georgia, "Times New Roman", serif;
   color-scheme: dark;
+}
+
+/* The one serif, self-hosted (SIL Open Font License, see static/fonts/OFL.md).
+   Only the shelf's titles use it, so it is fetched only once a spine is drawn. */
+@font-face {
+  font-family: "Source Serif 4 Display";
+  src: url("../fonts/source-serif-4-display.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
 }
 
 body[data-palette="red"] {
@@ -248,6 +259,7 @@ main {
 .panel {
   pointer-events: auto;
   position: relative;
+  min-width: 0; /* a grid item: without this, the shelf's long row would stretch the card */
   background: var(--panel);
   border: 1px solid var(--rule);
   padding: 1.5rem 1.5rem 1.3rem;
@@ -546,6 +558,292 @@ main {
   .floater-dusk { width: 76px; }
 }
 
+/* ---------- the shelf (static/js/shelf/) ---------- */
+
+/* With JavaScript the shelf replaces the short list; without it, the list stays. */
+.has-shelf .finished {
+  display: none;
+}
+
+.shelf[hidden] {
+  display: none;
+}
+
+/* One row of spines that scrolls sideways inside the card, edge to edge. */
+.shelf-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 1px;
+  margin: 0 -1.5rem;
+  padding: 1.4rem 1.5rem 0;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  border-bottom: 1px solid var(--rule);
+}
+
+.shelf-row::-webkit-scrollbar {
+  display: none;
+}
+
+/* A spine: as thick as the book is long (--t), as tall as its title needs (--h),
+   in its cover's color (--c) with a readable ink (--ink), both measured at build time. */
+.slot {
+  position: relative;
+  flex: none;
+  width: var(--t);
+  height: var(--h);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+  transition: transform 0.22s ease-out;
+}
+
+.spine {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 8px 0 7px;
+  overflow: hidden;
+  background: linear-gradient(90deg, rgba(0, 0, 0, 0.3), rgba(255, 255, 255, 0.1) 22%, rgba(255, 255, 255, 0) 50%, rgba(0, 0, 0, 0.3)), var(--c);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.2);
+}
+
+.st,
+.sa {
+  writing-mode: vertical-rl;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1;
+}
+
+.st {
+  min-height: 0;
+  font-family: var(--serif);
+  font-size: 10.5px;
+}
+
+.sa {
+  flex: none;
+  max-height: 34%;
+  font-size: 7px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  opacity: 0.75;
+}
+
+/* A thin book (shelf.js marks it) has room for its title only, in smaller type. */
+.slot.thin .sa {
+  display: none;
+}
+
+.slot.thin .st {
+  font-size: 8px;
+}
+
+/* Slid out: the spine of the book that is open, or about to open. */
+.slot.out {
+  transform: translateY(-14px);
+}
+
+.slot:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* ---------- the open book ---------- */
+
+html.book-open {
+  overflow: hidden;
+}
+
+/* While a book is open, only the field is left behind it. */
+html.book-deep .masthead,
+html.book-deep main,
+html.book-deep .floaters,
+html.book-deep .footer,
+html.book-deep .controls {
+  visibility: hidden;
+}
+
+/* Tiny tracked capitals: the gallery's labels. */
+.tiny {
+  margin: 0;
+  font-size: 9.5px;
+  line-height: 1.5;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--dim);
+}
+
+.vertical {
+  writing-mode: vertical-rl;
+}
+
+.reader {
+  width: 100%;
+  max-width: 34rem;
+  height: 100vh;
+  height: 100dvh;
+  max-height: none;
+  margin: 0 auto;
+  padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+  border: 0;
+  color: var(--fg);
+  /* Mostly clear at the top, so the field shows through the cover; dark under the title page. */
+  background: linear-gradient(to bottom, rgba(5, 5, 5, 0.55), rgba(5, 5, 5, 0.7) 40%, rgba(5, 5, 5, 0.94) 62%);
+  overflow: hidden;
+}
+
+.reader[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.reader::backdrop {
+  background: rgba(5, 5, 5, 0.45);
+}
+
+body[data-palette="paper"] .reader {
+  background: linear-gradient(to bottom, rgba(235, 229, 214, 0.6), rgba(235, 229, 214, 0.75) 40%, rgba(235, 229, 214, 0.96) 62%);
+}
+
+.reader-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 52px;
+  padding: 0 6px 0 22px;
+}
+
+.reader button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--fg);
+  font: inherit;
+  cursor: pointer;
+}
+
+.reader .close {
+  font-size: 26px;
+  font-weight: 300;
+  line-height: 1;
+}
+
+.reader button:focus-visible,
+.reader a:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.reader-page {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  touch-action: pan-y;
+  transform-origin: center;
+}
+
+.glyph-cover {
+  flex: 1;
+  min-height: 0;
+  width: calc(100% - 80px);
+  margin: 4px 40px 0;
+}
+
+.titlepage {
+  flex: none;
+  padding: 18px 40px 0 22px;
+}
+
+#reader-title {
+  margin: 0;
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: 28px;
+  line-height: 1.08;
+  overflow-wrap: anywhere;
+}
+
+.reader-sub {
+  margin: 6px 0 0;
+  font-family: var(--serif);
+  font-size: 15px;
+  line-height: 1.25;
+  color: var(--dim);
+}
+
+.reader-sub[hidden],
+.reader-link[hidden] {
+  display: none;
+}
+
+.reader-author {
+  margin: 10px 0 14px;
+  color: var(--fg);
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 14px;
+  margin: 0;
+}
+
+.facts dt,
+.facts dd {
+  margin: 0;
+  font-size: 9.5px;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+}
+
+.facts dt {
+  color: var(--dim);
+}
+
+.reader-link {
+  margin: 8px 0 0;
+  font-size: 9.5px;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+}
+
+.reader-link a {
+  display: inline-block;
+  padding: 12px 0;
+  color: var(--dim);
+}
+
+.reader-nav {
+  display: flex;
+  justify-content: space-between;
+  padding: 0 10px 10px;
+}
+
+.reader-nav button {
+  width: 56px;
+  font-size: 20px;
+}
+
+.reader-caption {
+  position: absolute;
+  right: 10px;
+  top: 38%;
+}
+
 /* ---------- 404 ---------- */
 
 .lost {
@@ -582,11 +880,16 @@ main {
   }
 
   .cover,
-  .thumb {
+  .thumb,
+  .slot {
     transition: none;
   }
 }
 
 body.still .cursor {
   animation: none;
+}
+
+body.still .slot {
+  transition: none;
 }

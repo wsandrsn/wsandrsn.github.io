@@ -21,6 +21,7 @@ flowchart LR
   B --> O[dist/: index.html and shelf.json]
   O --> P[GitHub Pages]
   A[static/js/art.js] -. runs in each visitor's browser .-> P
+  S[static/js/shelf/] -. loads shelf.json in each visitor's browser .-> P
 ```
 
 ## When things run
@@ -40,4 +41,6 @@ flowchart LR
 - **Strict security policy.** A Content Security Policy in every page only allows the site's own files plus Spotify's player frame.
 - **Original art.** Everything in `art.js` is generated in code from a seed (`[art] seed` in the config). By default (`"data"`) the seed is a hash of the books you've read and your repo names, worked out by `scripts/shelf.py`, so the composition changes when your data does. A number fixes it instead.
 - **Work done at build time, not on the phone.** Spine colors (`scripts/spines.py`, with Pillow), the shelf's order and the blueprint numbers (books read, repos, pages read this year) are computed by `build.py`. The page gets the numbers as `data-` attributes on `<body>`, and the whole shelf as `dist/shelf.json`.
+- **The shelf is a port.** `static/js/shelf/` is the visitor's view of [aloglu/bookshelf](https://github.com/aloglu/bookshelf) (MIT, see `THIRD_PARTY_NOTICES.md`), as plain ES modules: no server, sign-in, editing, notes or statistics. It loads `shelf.json` after the page, so the first screen doesn't wait for it, and each open book has its own address (`#book/<id>`), so Back closes it and a link can open one book. Without JavaScript the short list of finished books stays.
+- **Modules move together.** `build.py` gives the shelf's modules one shared version and adds it to their imports (`folder_version()`, `version_imports()`), so a browser never mixes a new module with a cached old one.
 - **Covers fill in over several runs.** Open Library limits how fast one computer can ask, so `fetch_goodreads.py` looks up at most 40 covers a run, and asks again a week later about a book it found no cover for.

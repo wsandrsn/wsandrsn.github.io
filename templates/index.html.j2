@@ -5,6 +5,9 @@
 {% if spotify_items %}
   <script src="{{ asset('js/spotify.js') }}" defer></script>
 {% endif %}
+{% if shelf %}
+  <script type="module" src="{{ shelf_module }}"></script>
+{% endif %}
 {% endblock %}
 
 {% block body %}
@@ -78,6 +81,11 @@
 {% endif %}
 {% if finished %}
       <h3 class="sub">finished</h3>
+{% if shelf %}
+      <div class="shelf" data-shelf="{{ shelf_data }}" hidden>
+        <div class="shelf-row" role="group" aria-label="Read shelf, oldest to newest"></div>
+      </div>
+{% endif %}
       <ul class="finished">
 {% for book in finished %}
         <li>
@@ -115,6 +123,30 @@
     </section>
 {% endif %}
   </main>
+{% if shelf %}
+
+  <dialog class="reader" id="reader" aria-labelledby="reader-title">
+    <div class="reader-bar">
+      <p class="tiny reader-count"></p>
+      <button class="close" type="button" aria-label="Close">&times;</button>
+    </div>
+    <div class="reader-page">
+      <canvas class="glyph-cover" aria-hidden="true"></canvas>
+      <div class="titlepage">
+        <h2 id="reader-title"></h2>
+        <p class="reader-sub"></p>
+        <p class="tiny reader-author"></p>
+        <dl class="facts"></dl>
+        <p class="reader-link"><a href="">on Goodreads</a></p>
+      </div>
+    </div>
+    <div class="reader-nav">
+      <button type="button" data-step="-1" aria-label="Previous book">&larr;</button>
+      <button type="button" data-step="1" aria-label="Next book">&rarr;</button>
+    </div>
+    <p class="tiny vertical reader-caption" aria-hidden="true"></p>
+  </dialog>
+{% endif %}
 
   <footer class="footer">
     <p>updated <time datetime="{{ updated_iso }}">{{ updated_label }}</time></p>

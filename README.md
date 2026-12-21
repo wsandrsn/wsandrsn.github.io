@@ -74,6 +74,8 @@ static/js/art.js        the moving ASCII art
 static/js/float.js      the floating links and drawings
 static/img/             the drawings and link icons (original SVGs)
 static/js/spotify.js    loads Spotify's player only after a click
+static/js/shelf/        the read shelf and the open book (plain ES modules)
+static/fonts/           the one self-hosted serif, with its license
 scripts/                build.py and the fetch scripts (Python)
 scripts/shelf.py        the shelf timeline, the data seed and the blueprint numbers
 scripts/spines.py       spine colors, read from the covers with Pillow
