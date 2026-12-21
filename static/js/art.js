@@ -74,6 +74,12 @@
   if (!PALETTES[state.palette]) state.palette = "bone";
   if (!CHOICES.mode.includes(state.mode)) state.mode = "ascii";
 
+  const numbers = {
+    books: parseInt(body.dataset.books, 10) || 0,
+    repos: parseInt(body.dataset.repos, 10) || 0,
+    pagesYear: parseInt(body.dataset.pagesYear, 10) || 0,
+  };
+
   const clamp01 = (v) => Math.max(0, Math.min(1, v));
 
   // A random number generator that gives the same sequence for the same seed,
@@ -243,11 +249,10 @@
     line(cx - side, bottom, cx, top, g * 0.55, 1, 0.25, 0.55);
     line(cx + side, bottom, cx, top, g * 0.55, 1, 0.25, 0.55);
     line(cx, top - 2, cx, bottom + 2, g * 0.7, 1, 0, 0.3, "│", 2);
-    label(cx - side + 2, top + 1, "FIG. 01", 0.65, 0.45);
+    label(cx - side + 2, top + 1, "FIG. " + numbers.books, 0.65, 0.45);
     label(cx + 2, top - 2, "AXIS", 0.55, 0.4);
-    label(cx + side + 2, top, "LV.2", 0.55, 0.5);
-    label(cx + side + 2, cy, "LV.1", 0.55, 0.5);
-    label(cx + side + 2, bottom, "LV.0", 0.55, 0.5);
+    label(cx + side + 2, top, "LV." + numbers.repos, 0.55, 0.5);
+    label(cx + side + 2, cy, "PG." + numbers.pagesYear, 0.55, 0.5);
     if (cx - side - 9 >= 0) label(cx - side - 9, cy - 2, "PLANE", 0.5, 0.55);
     spiral(cx + side + 6, cy + R * 0.9, R * 0.35, 1.6, 1, 0.6, 0.4, 0.7);
     spiral(cx - side - 6, cy - R * 0.9, R * 0.3, 1.4, -1, 0.6, 0.4, 0.7);
@@ -551,6 +556,7 @@ void main() {
   let aspect = 0.6;
   let sizeKey = "";
   let scene = null;
+  let base = null; // the blueprint cells, kept so a book cover can dissolve back into them
   let live = null;
   let rafId = 0;
   let lastFrame = 0;
@@ -639,6 +645,9 @@ void main() {
     cols = Math.ceil(w / cellW);
     rows = Math.ceil(h / cellH);
     scene = buildScene(cols, rows, state.seed, aspect);
+    base = scene.cells.slice();
+    if (morph.source && morph.rect) morph.target = coverCells(morph.source, morph.rect);
+    morph.dirty = true;
     live = new Uint8Array(cols * rows * 4);
     pulses.length = 0;
     sparks.length = 0;
@@ -710,6 +719,168 @@ void main() {
     }
   }
 
+  // ------------------------------------------------------------ cover morphing and field API
+
+  // morph.p runs from 0 (blueprint) to 1 (open book cover). Each cell flips at its own
+  // moment, row bands first, so the cover tears in like a VHS tracking line.
+  const morph = {
+    p: 0,
+    goal: 0,
+    from: 0,
+    start: 0,
+    duration: 900,
+    source: null,
+    rect: null,
+    target: null,
+    order: null,
+    dim: 1,
+    dirty: false,
+  };
+
+  // Samples a local cover (<img> or <canvas>) into the glyph grid inside rect (CSS pixels).
+  function coverCells(source, rect) {
+    const target = new Uint8Array(cols * rows * 4);
+    for (let i = 0; i < target.length; i += 4) {
+      target[i] = Math.round(base[i] * 0.22); // the blueprint stays, faintly, around the cover
+      target[i + 1] = base[i + 1];
+      target[i + 2] = Math.round(base[i + 2] * 0.3);
+      target[i + 3] = 0;
+    }
+    const x0 = Math.round(rect.x / cellW);
+    const y0 = Math.round(rect.y / cellH);
+    const w = Math.max(1, Math.round(rect.w / cellW));
+    const h = Math.max(1, Math.round(rect.h / cellH));
+    const sample = document.createElement("canvas");
+    sample.width = w;
+    sample.height = h;
+    const ctx = sample.getContext("2d", { willReadFrequently: true });
+    ctx.drawImage(source, 0, 0, w, h);
+    const pixels = ctx.getImageData(0, 0, w, h).data;
+    // Stretch each cover's own darkest to lightest so pale covers still show their type and art.
+    const lights = new Float32Array(w * h);
+    let darkest = 1;
+    let lightest = 0;
+    for (let k = 0; k < w * h; k++) {
+      const p = k * 4;
+      lights[k] = (0.2126 * pixels[p] + 0.7152 * pixels[p + 1] + 0.0722 * pixels[p + 2]) / 255;
+      darkest = Math.min(darkest, lights[k]);
+      lightest = Math.max(lightest, lights[k]);
+    }
+    const range = Math.max(0.15, lightest - darkest);
+    let mean = 0;
+    for (let k = 0; k < w * h; k++) mean += (lights[k] - darkest) / range;
+    const invert = mean / (w * h) > 0.55;
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const gx = x0 + x;
+        const gy = y0 + y;
+        if (gx < 0 || gy < 0 || gx >= cols || gy >= rows) continue;
+        const stretched = (lights[y * w + x] - darkest) / range;
+        const light = invert ? 1 - stretched : stretched;
+        const i = (gy * cols + gx) * 4;
+        target[i] = Math.round((0.06 + 0.9 * Math.pow(light, 1.4)) * 255);
+        target[i + 1] = 0; // let brightness pick the character from the ramp
+        target[i + 2] = 0;
+      }
+    }
+    return target;
+  }
+
+  function makeOrder() {
+    const order = new Float32Array(cols * rows);
+    const random = seededRandom(state.seed + 99);
+    const bands = [];
+    for (let y = 0; y < rows; y += 1 + Math.floor(random() * 4)) bands.push([y, random()]);
+    let band = 0;
+    for (let y = 0; y < rows; y++) {
+      while (band + 1 < bands.length && bands[band + 1][0] <= y) band++;
+      for (let x = 0; x < cols; x++) order[y * cols + x] = 0.7 * bands[band][1] + 0.3 * random();
+    }
+    return order;
+  }
+
+  function writeMorph() {
+    const cells = scene.cells;
+    const p = morph.p;
+    for (let c = 0; c < cols * rows; c++) {
+      const i = c * 4;
+      const t = morph.order ? morph.order[c] : 0;
+      const useCover = morph.target && p > t;
+      const from = useCover ? morph.target : base;
+      const dim = useCover ? 1 : morph.dim;
+      cells[i] = Math.round(from[i] * dim);
+      cells[i + 1] = from[i + 1];
+      cells[i + 2] = Math.round(from[i + 2] * dim);
+      cells[i + 3] = from[i + 3];
+      if (morph.target && p > 0 && p < 1 && Math.abs(p - t) < 0.05) {
+        cells[i] = 230; // the tearing edge
+        cells[i + 1] = glyphCode("#");
+      }
+    }
+    if (gl) {
+      gl.bindTexture(gl.TEXTURE_2D, textures.scene);
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, cols, rows, gl.RGBA, gl.UNSIGNED_BYTE, cells);
+    }
+  }
+
+  function stepMorph(now) {
+    if (morph.p === morph.goal && !morph.dirty) return;
+    morph.dirty = false;
+    if (!state.motion || !rafId) {
+      morph.p = morph.goal; // reduced motion or still mode: swap at once, no glitch
+    } else {
+      const k = clamp01((now - morph.start) / morph.duration);
+      morph.p = morph.from + (morph.goal - morph.from) * k;
+      if (Math.random() < 0.35) {
+        triggerGlitch(now, Math.random() * rows, 1 + Math.random() * 4, (Math.random() < 0.5 ? -1 : 1) * (4 + Math.random() * 14));
+      }
+    }
+    writeMorph();
+    if (morph.p === 0 && morph.goal === 0) morph.source = morph.target = morph.rect = null;
+  }
+
+  function goTo(goal) {
+    morph.from = morph.p;
+    morph.goal = goal;
+    morph.start = performance.now();
+    morph.dirty = true;
+    if (!rafId) {
+      stepMorph(performance.now());
+      renderStill();
+    }
+  }
+
+  window.hubField = {
+    // Re-forms the field into a loaded cover (<img> or <canvas>) inside rect (CSS pixels).
+    showCover(source, rect) {
+      if (!scene || !base) return;
+      morph.source = source;
+      morph.rect = rect;
+      morph.target = coverCells(source, rect);
+      morph.order = makeOrder();
+      goTo(1);
+    },
+    // Dissolves the cover back into the blueprint.
+    clear() {
+      if (morph.source || morph.p > 0) goTo(0);
+    },
+    // What the field shows right now, cell by cell, for tracker.js to watch for motion.
+    sample(now) {
+      if (!scene) return null;
+      const reveal = state.motion ? 1 - Math.pow(1 - clamp01((now - revealStart) / 3200), 3) : 1;
+      return { cols, rows, cellW, cellH, cells: scene.cells, live, reveal, glitch: state.motion ? glitch : null };
+    },
+    // 1 is the full blueprint; lower values quiet it behind an open window.
+    dim(amount) {
+      morph.dim = amount;
+      morph.dirty = true;
+      if (!rafId && scene) {
+        stepMorph(performance.now());
+        renderStill();
+      }
+    },
+  };
+
   // ------------------------------------------------------------ drawing
 
   function render(now) {
@@ -772,6 +943,7 @@ void main() {
 
   function renderStill() {
     if (!scene) return;
+    stepMorph(performance.now());
     if (!gl) {
       renderFallback();
       return;
@@ -786,6 +958,7 @@ void main() {
     const dt = Math.min(0.1, (now - lastFrame) / 1000);
     lastFrame = now;
     updateLive(dt, now, now - revealStart > 2600);
+    stepMorph(now);
     render(now);
   }
 

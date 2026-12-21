@@ -67,16 +67,63 @@ export function showSpine(book, smooth) {
   row.scrollTo({ left, behavior: smooth ? "smooth" : "auto" });
 }
 
+// Maximum horizontal distance (in CSS pixels) from a tap to a spine edge that still counts as tapping it.
+const TAP_REACH = 48;
+
+/*
+  Picks the visible spine in `row` nearest a tap's horizontal position `clientX`.
+  Spines stay drawn at their real page-count thickness, so thin books can be under 20px wide;
+  picking the nearest spine lets a finger anywhere in the shelf band (including above a short
+  spine or on a 1px seam) open the book it aimed at.
+*/
+export function nearestSpine(row, clientX) {
+  const rowRect = row.getBoundingClientRect();
+  let best = null;
+  let bestEdge = TAP_REACH;
+  let bestCenter = Infinity;
+  for (const slot of row.querySelectorAll(".slot")) {
+    const rect = slot.getBoundingClientRect();
+    if (rect.right <= rowRect.left || rect.left >= rowRect.right) continue;
+    const edge = clientX < rect.left ? rect.left - clientX : clientX > rect.right ? clientX - rect.right : 0;
+    const center = Math.abs(clientX - (rect.left + rect.width / 2));
+    if (edge < bestEdge || (edge === bestEdge && center < bestCenter)) {
+      best = slot;
+      bestEdge = edge;
+      bestCenter = center;
+    }
+  }
+  return best;
+}
+
 /*
   Fills `row` with the books' spines and calls onOpen(book, spine) when one is tapped.
   The row starts scrolled to its right end, where the newest books are.
 */
 export function mountShelf(row, books, onOpen) {
   row.replaceChildren(...books.map(makeSpine));
-  // A finger on a spine, before the tap ends: its cover will be needed in a moment.
-  row.addEventListener("pointerdown", (event) => prefetch(event.target.closest(".slot")?.book));
+  let startX = 0;
+  let startY = 0;
+  let dragged = false;
+
+  // A finger on the shelf, before the tap ends: prefetch the spine it is closest to.
+  row.addEventListener("pointerdown", (event) => {
+    startX = event.clientX;
+    startY = event.clientY;
+    dragged = false;
+    const slot = event.target.closest(".slot") || nearestSpine(row, event.clientX);
+    prefetch(slot?.book);
+  });
+  row.addEventListener("pointermove", (event) => {
+    if (Math.hypot(event.clientX - startX, event.clientY - startY) > 10) dragged = true;
+  });
   row.addEventListener("click", (event) => {
-    const slot = event.target.closest(".slot");
+    if (dragged) {
+      dragged = false;
+      return;
+    }
+    const direct = event.target.closest(".slot");
+    // Keyboard activation (detail === 0) always uses the focused button; pointer taps fall back to nearestSpine.
+    const slot = direct || (event.detail > 0 ? nearestSpine(row, event.clientX) : null);
     if (slot) onOpen(slot.book, slot);
   });
   row.scrollLeft = row.scrollWidth;

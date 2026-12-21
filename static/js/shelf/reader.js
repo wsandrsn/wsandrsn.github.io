@@ -10,13 +10,13 @@
 */
 import { EASE, coverOf, lastName, motionOK, prefetch, splitTitle } from "./model.js";
 import { markOut, showSpine, spineOf } from "./shelf.js";
-import { clearGlyphCover, drawGlyphCover } from "./glyphs.js";
 
 let dialog = null;
 let page = null; // the part that flies in from the shelf and can be swiped
-let canvas = null;
+let slotEl = null; // where the ASCII field re-forms into the open book's cover
 let books = [];
 let current = null;
+let currentSource = null;
 let busy = false; // a flight in or out is under way (main.js lets one finish before the next starts)
 
 const $ = (selector) => dialog.querySelector(selector);
@@ -62,12 +62,35 @@ function fill(book) {
   drawCover(book);
 }
 
+function coverRect(source) {
+  // Walk offsetParent up to `dialog` instead of calling getBoundingClientRect() on `slotEl`,
+  // because `page` may be mid-flight under a transform, and subtract `page` scroll so a
+  // scrolled short viewport keeps the cover aligned with its slot.
+  const dialogRect = dialog.getBoundingClientRect();
+  const slotW = slotEl.clientWidth;
+  const slotH = slotEl.clientHeight;
+  if (!slotW || !slotH) return null;
+  let ox = 0;
+  let oy = 0;
+  for (let el = slotEl; el && el !== dialog; el = el.offsetParent) {
+    ox += el.offsetLeft;
+    oy += el.offsetTop;
+  }
+  const slotX = dialogRect.left + ox - page.scrollLeft;
+  const slotY = dialogRect.top + oy - page.scrollTop;
+  const ratio = (source.naturalWidth || source.width) / Math.max(1, source.naturalHeight || source.height);
+  const w = Math.min(slotW, slotH * ratio);
+  const h = w / ratio;
+  return { x: slotX + (slotW - w) / 2, y: slotY + (slotH - h) / 2, w, h };
+}
+
 async function drawCover(book) {
-  clearGlyphCover(canvas);
+  currentSource = null;
   const source = await coverOf(book);
   if (current !== book || !dialog.open) return; // stepped on, or closed, while the cover loaded
-  const ink = getComputedStyle(document.body).getPropertyValue("--fg").trim() || "#e9e4d4";
-  drawGlyphCover(canvas, source, ink, motionOK());
+  currentSource = source;
+  const rect = coverRect(source);
+  if (rect) window.hubField?.showCover(source, rect);
 }
 
 /*
@@ -133,7 +156,8 @@ export async function closeBook() {
   dialog.close();
   dialog.getAnimations().forEach((a) => a.cancel());
   page.getAnimations().forEach((a) => a.cancel());
-  clearGlyphCover(canvas);
+  currentSource = null;
+  window.hubField?.clear();
   markOut(null);
   document.documentElement.classList.remove("book-open");
   current = null;
@@ -159,7 +183,18 @@ export function mountReader(el, list, { onStep, onClose }) {
   dialog = el;
   books = list;
   page = $(".reader-page");
-  canvas = $(".glyph-cover");
+  slotEl = $(".glyph-slot");
+
+  let resizeTimer = 0;
+  window.addEventListener("resize", () => {
+    if (!dialog.open || !currentSource) return;
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => {
+      if (!dialog.open || !currentSource) return;
+      const rect = coverRect(currentSource);
+      if (rect) window.hubField?.showCover(currentSource, rect);
+    }, 180);
+  });
 
   const step = (direction) => {
     if (!current || busy) return;
@@ -200,6 +235,15 @@ export function mountReader(el, list, { onStep, onClose }) {
     if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) step(dx < 0 ? 1 : -1);
   });
   page.addEventListener("pointercancel", () => (startX = null));
+  page.addEventListener(
+    "scroll",
+    () => {
+      if (!dialog.open || !currentSource || busy) return;
+      const rect = coverRect(currentSource);
+      if (rect) window.hubField?.showCover(currentSource, rect);
+    },
+    { passive: true }
+  );
 }
 
 export { showInHand };

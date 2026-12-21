@@ -14,18 +14,16 @@
     if (!button || !KINDS.has(kind) || !/^[A-Za-z0-9]+$/.test(id)) return;
 
     button.hidden = false;
-    button.addEventListener(
-      "click",
-      () => {
-        const frame = document.createElement("iframe");
-        frame.src = `https://open.spotify.com/embed/${kind}/${id}?utm_source=generator&theme=0`;
-        frame.title = `Spotify player: ${card.dataset.spotifyTitle || kind}`;
-        frame.className = "spotify-frame";
-        frame.loading = "lazy";
-        frame.allow = "autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture";
-        button.replaceWith(frame);
-      },
-      { once: true }
-    );
+    button.addEventListener("click", () => {
+      if (card.querySelector(".spotify-frame")) return;
+      const frame = document.createElement("iframe");
+      frame.src = `https://open.spotify.com/embed/${kind}/${id}?utm_source=generator&theme=0`;
+      frame.title = `Spotify player: ${card.dataset.spotifyTitle || kind}`;
+      frame.className = "spotify-frame";
+      frame.loading = "lazy";
+      frame.allow = "autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture";
+      button.hidden = true;
+      button.after(frame);
+    });
   });
 })();

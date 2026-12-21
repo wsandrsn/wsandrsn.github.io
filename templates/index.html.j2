@@ -2,6 +2,10 @@
 
 {% block scripts %}
   <script src="{{ asset('js/float.js') }}" defer></script>
+  <script src="{{ asset('js/tracker.js') }}" defer></script>
+{% if repos or spotify_items %}
+  <script src="{{ asset('js/windows.js') }}" defer></script>
+{% endif %}
 {% if spotify_items %}
   <script src="{{ asset('js/spotify.js') }}" defer></script>
 {% endif %}
@@ -11,12 +15,12 @@
 {% endblock %}
 
 {% block body %}
-  <nav class="floaters" aria-label="Elsewhere">
+  <nav class="floaters" aria-label="Floating links">
 {% for tile in floaters %}
 {% if tile.kind == "link" %}
-    <a class="floater floater-link" href="{{ tile.url }}" rel="me">
+    <a class="floater floater-link" href="{{ tile.url }}" rel="me noopener">
       <span class="floater-icon" aria-hidden="true">{{ tile.svg | safe }}</span>
-      <span class="floater-label">{{ tile.label }}</span>
+      <span class="floater-label">{{ tile.file }}</span>
     </a>
 {% else %}
     <span class="floater floater-image floater-{{ tile.name }}" data-k="{{ tile.k }}" aria-hidden="true">{{ tile.svg | safe }}</span>
@@ -24,63 +28,65 @@
 {% endfor %}
   </nav>
 
-  <header class="masthead">
-    <div class="plate">
-      <pre class="sigil" aria-hidden="true">{{ sigil }}</pre>
-      <h1 class="name">{{ site.name }}</h1>
+  <main id="main" class="column">
+    <div class="lens" aria-hidden="true"><canvas></canvas></div>
+    <h1 class="name">{{ site.name }}</h1>
+{% if handle %}
+    <p class="handle">{{ handle }}</p>
+{% endif %}
 {% if bio %}
-      <div class="bio">{{ bio | safe }}</div>
+    <div class="bio">{{ bio | safe }}</div>
 {% endif %}
-    </div>
-    <p class="hint" aria-hidden="true">scroll</p>
-  </header>
-
-  <main id="main">
-{% if "building" in nums %}
-    <section class="panel" id="building" aria-labelledby="building-title">
-      <h2 class="panel-title" id="building-title"><span class="num" aria-hidden="true">[{{ nums.building }}]</span> Building</h2>
-{% if repos %}
-      <ul class="repos">
-{% for repo in repos %}
-        <li class="repo">
-          <a class="repo-name" href="{{ repo.url }}">{{ repo.name }}</a>
-{% if repo.description %}
-          <p class="repo-desc">{{ repo.description }}</p>
-{% endif %}
-          <p class="meta">{% if repo.language %}{{ repo.language }} · {% endif %}{% if repo.stars %}★ {{ repo.stars }} · {% endif %}pushed {{ repo.pushed_at | day }}</p>
-        </li>
+{% if round_links %}
+    <nav class="round-links" aria-label="Elsewhere">
+{% for link in round_links %}
+      <a class="round" href="{{ link.url }}" rel="me noopener" aria-label="{{ link.label }}">{{ link.svg | safe }}</a>
 {% endfor %}
-      </ul>
+    </nav>
+{% endif %}
+
+{% if "listening" in nums %}
+{% if spotify_items %}
+    <a class="card listen" id="listening" href="#playlists" data-open-window="playlists">
+      <span class="card-art" aria-hidden="true">{{ icons.tape | safe }}</span>
+      <span class="card-text">
+        <span class="tiny">Listening</span>
+        <span class="card-title mono">playlists.dir</span>
+      </span>
+      <span class="tiny card-count">{{ spotify_items | length }}</span>
+    </a>
 {% else %}
-      <p class="empty">No public repos yet.</p>
+    <a class="card listen" id="listening" href="{{ spotify_profile }}" rel="me noopener">
+      <span class="card-art" aria-hidden="true">{{ icons.tape | safe }}</span>
+      <span class="card-text">
+        <span class="tiny">Listening</span>
+        <span class="card-title">Spotify</span>
+      </span>
+      <span class="card-go" aria-hidden="true">&#8599;</span>
+    </a>
 {% endif %}
-{% if github_profile %}
-      <p class="more"><a href="{{ github_profile }}">more on GitHub</a></p>
-{% endif %}
-    </section>
 {% endif %}
 
 {% if "reading" in nums %}
-    <section class="panel" id="reading" aria-labelledby="reading-title">
-      <h2 class="panel-title" id="reading-title"><span class="num" aria-hidden="true">[{{ nums.reading }}]</span> Reading</h2>
-{% if reading %}
-      <h3 class="sub">now</h3>
-      <ul class="books">
-{% for book in reading %}
-        <li class="book">
-{% if book.cover %}
-          <img class="cover" src="/{{ book.cover }}" alt="" width="48" height="72" loading="lazy" decoding="async">
+    <section class="card reading" id="reading" aria-labelledby="reading-title">
+      <div class="card-head">
+        <h2 class="tiny" id="reading-title">Reading</h2>
+{% if shelf %}
+        <span class="tiny read-count">{{ shelf | length }} finished</span>
 {% endif %}
-          <div>
-            <a href="{{ book.url }}">{{ book.title }}</a>
-            <p class="meta">{{ book.author }}</p>
-          </div>
+      </div>
+{% if reading %}
+      <h3 class="tiny now-label">now</h3>
+      <ul class="now">
+{% for book in reading %}
+        <li>
+          <a class="now-title" href="{{ book.url }}">{{ book.title }}</a>
+          <span class="tiny">{{ book.author }}</span>
         </li>
 {% endfor %}
       </ul>
 {% endif %}
 {% if finished %}
-      <h3 class="sub">finished</h3>
 {% if shelf %}
       <div class="shelf" data-shelf="{{ shelf_data }}" hidden>
         <div class="shelf-row" role="group" aria-label="Read shelf, oldest to newest"></div>
@@ -96,42 +102,35 @@
       </ul>
 {% endif %}
 {% if goodreads_profile %}
-      <p class="more"><a href="{{ goodreads_profile }}">more on Goodreads</a></p>
+      <a class="tiny more" href="{{ goodreads_profile }}" rel="me noopener">more on Goodreads</a>
 {% endif %}
     </section>
 {% endif %}
 
-{% if "listening" in nums %}
-    <section class="panel" id="listening" aria-labelledby="listening-title">
-      <h2 class="panel-title" id="listening-title"><span class="num" aria-hidden="true">[{{ nums.listening }}]</span> Listening</h2>
-      <ul class="spotify">
-{% for item in spotify_items %}
-        <li class="spotify-card" data-spotify-kind="{{ item.kind }}" data-spotify-id="{{ item.id }}" data-spotify-title="{{ item.title }}">
-          <div class="spotify-row">
-{% if item.thumb %}
-            <img class="thumb" src="/{{ item.thumb }}" alt="" width="64" height="64" loading="lazy" decoding="async">
-{% endif %}
-            <div>
-              <a href="{{ item.url }}">{{ item.title }}</a>
-              <p class="meta">{{ item.kind }} on Spotify</p>
-              <button type="button" class="button play" hidden>play here</button>
-            </div>
-          </div>
-        </li>
-{% endfor %}
-      </ul>
-    </section>
+{% if "building" in nums %}
+    <a class="card building" id="building" href="#repos" data-open-window="repos">
+      <span class="card-art" aria-hidden="true">{{ icons.folder | safe }}</span>
+      <span class="card-text">
+        <span class="tiny">Building</span>
+        <span class="card-title mono">repos.dir</span>
+      </span>
+      <span class="tiny card-count">{{ repos | length }}</span>
+    </a>
 {% endif %}
   </main>
-{% if shelf %}
 
+  <button class="cam" type="button" aria-pressed="false" aria-label="Track motion with your camera. Stays on this device, never recorded." hidden>
+    <span class="cam-icon" aria-hidden="true">{{ icons.eye | safe }}</span><span class="tiny cam-state">camera off</span>
+  </button>
+
+{% if shelf %}
   <dialog class="reader" id="reader" aria-labelledby="reader-title">
     <div class="reader-bar">
       <p class="tiny reader-count"></p>
       <button class="close" type="button" aria-label="Close">&times;</button>
     </div>
     <div class="reader-page">
-      <canvas class="glyph-cover" aria-hidden="true"></canvas>
+      <div class="glyph-slot" aria-hidden="true"></div>
       <div class="titlepage">
         <h2 id="reader-title"></h2>
         <p class="reader-sub"></p>
@@ -145,6 +144,72 @@
       <button type="button" data-step="1" aria-label="Next book">&rarr;</button>
     </div>
     <p class="tiny vertical reader-caption" aria-hidden="true"></p>
+  </dialog>
+{% endif %}
+
+{% if repos %}
+  <dialog class="window" id="repos" data-window="repos" data-window-trigger=".building" aria-labelledby="repos-title">
+    <div class="window-bar">
+      <span class="window-title" id="repos-title">repos.dir</span>
+      <span class="window-buttons">
+        <button type="button" data-win="min" aria-label="Minimize"><span></span></button>
+        <button type="button" data-win="max" aria-label="Maximize" aria-pressed="false"><span></span></button>
+        <button type="button" data-win="close" aria-label="Close"><span></span></button>
+      </span>
+    </div>
+    <div class="window-body">
+      <ol class="repos">
+{% for repo in repos %}
+        <li class="repo">
+          <span class="tiny repo-number">{{ "%02d" | format(loop.index) }}</span>
+          <a class="repo-name" href="{{ repo.url }}">{{ repo.name }}</a>
+{% if repo.description %}
+          <p class="repo-desc">{{ repo.description }}</p>
+{% endif %}
+          <p class="tiny repo-meta">{% if repo.language %}{{ repo.language }}   {% endif %}{% if repo.stars %}{{ repo.stars }} star{% if repo.stars != 1 %}s{% endif %}   {% endif %}pushed {{ repo.pushed_at | day | replace('-', '.') }}</p>
+        </li>
+{% endfor %}
+      </ol>
+{% if github_profile %}
+      <p class="tiny window-foot"><a href="{{ github_profile }}" rel="me noopener">more on GitHub</a></p>
+{% endif %}
+      <p class="vertical tiny window-caption" aria-hidden="true">{{ repos | length }} repo{% if repos | length != 1 %}s{% endif %}</p>
+    </div>
+  </dialog>
+{% endif %}
+
+{% if spotify_items %}
+  <dialog class="window" id="playlists" data-window="playlists" data-window-trigger=".listen" aria-labelledby="playlists-title">
+    <div class="window-bar">
+      <span class="window-title" id="playlists-title">playlists.dir</span>
+      <span class="window-buttons">
+        <button type="button" data-win="min" aria-label="Minimize"><span></span></button>
+        <button type="button" data-win="max" aria-label="Maximize" aria-pressed="false"><span></span></button>
+        <button type="button" data-win="close" aria-label="Close"><span></span></button>
+      </span>
+    </div>
+    <div class="window-body">
+      <ul class="spotify">
+{% for item in spotify_items %}
+        <li class="spotify-card" data-spotify-kind="{{ item.kind }}" data-spotify-id="{{ item.id }}" data-spotify-title="{{ item.title }}">
+          <div class="spotify-row">
+{% if item.thumb %}
+            <img class="thumb" src="/{{ item.thumb }}" alt="" width="64" height="64" loading="lazy" decoding="async">
+{% endif %}
+            <div class="spotify-info">
+              <a class="repo-name" href="{{ item.url }}">{{ item.title }}</a>
+              <p class="tiny">{{ item.kind }} on Spotify</p>
+              <button type="button" class="button play" hidden>play here</button>
+            </div>
+          </div>
+        </li>
+{% endfor %}
+      </ul>
+{% if spotify_profile %}
+      <p class="tiny window-foot"><a href="{{ spotify_profile }}" rel="me noopener">more on Spotify</a></p>
+{% endif %}
+      <p class="vertical tiny window-caption" aria-hidden="true">{{ spotify_items | length }} item{% if spotify_items | length != 1 %}s{% endif %}</p>
+    </div>
   </dialog>
 {% endif %}
 
