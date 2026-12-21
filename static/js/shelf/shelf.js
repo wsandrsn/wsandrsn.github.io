@@ -168,11 +168,12 @@ export function mountShelf(row, books, onOpen) {
     prefetch(pullSlot?.book);
   });
 
-  row.addEventListener("pointermove", (event) => {
+  window.addEventListener("pointermove", (event) => {
+    if (!pullSlot) return;
     const dx = event.clientX - startX;
     const dy = event.clientY - startY;
     if (!pulling && !dragged && Math.hypot(dx, dy) > 8) {
-      if (pullSlot && dy < -8 && Math.abs(dy) > Math.abs(dx) * 1.2) {
+      if (dy < -8 && Math.abs(dy) > Math.abs(dx) * 1.2) {
         pulling = true;
         pullPointerId = event.pointerId;
         try {
