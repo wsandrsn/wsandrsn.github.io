@@ -1,11 +1,10 @@
 /*
   tracker.js: blob tracking over the ASCII field, in the TouchDesigner spirit.
-  Tracking boxes with IDs, trails and coordinate readouts follow whatever
-  moves: by default the page itself (the field's pulses, sparks, glitches and
-  plot-in) and visitors' fingers. The camera is used only after a visitor taps
-  the camera toggle; frames stay on the device, in memory, and are never
-  recorded, saved or uploaded. The camera stops when the page is hidden or a
-  view opens over the toggle.
+  Tracking boxes and trails follow only the visitor's own finger/pointer or,
+  after tapping the explicit camera toggle, their camera. Page-driven motion
+  is not boxed. At most 3 boxes appear at a time, and ID/xy labels stay off on
+  phones to avoid visual clutter. Camera frames stay on the device, in memory,
+  and are never recorded, saved or uploaded.
 
   The pipeline (frame differencing, dilation, flood fill, nearest-centroid
   matching and corner-tick boxes) is ported from Abhishekjawahar/Blobtracker:
@@ -31,7 +30,7 @@
   const TRAIL_LENGTH = 36; // positions kept per tracked blob
   const MATCH_DISTANCE = 5; // in cells: further than this is a new blob
   const MOTION_THRESHOLD = 0.12; // how much a cell must change to count as motion
-  const MAX_BOXES = 9;
+  const MAX_BOXES = 3;
 
   let ink = { box: "#e9e4d4", trail: "rgba(233, 228, 212, 0.35)", text: "#e9e4d4", overlap: "#ffffff" };
   let previous = null;
@@ -54,24 +53,10 @@
 
   // ------------------------------------------------------------ what to watch
 
-  // The page's own motion: the field's live layer, its plot-in, and glitch tears.
-  function pageLevels(sample, now) {
-    const { cols, rows, cells, live, reveal, glitch } = sample;
+  // Visitor finger or pointer motion only (never page-driven field motion).
+  function fingerLevels(sample, now) {
+    const { cols, rows } = sample;
     const levels = new Float32Array(cols * rows);
-    for (let c = 0; c < cols * rows; c++) {
-      const i = c * 4;
-      const shown = cells[i + 3] / 255 <= reveal ? 1 : 0;
-      levels[c] = Math.max(live[i] / 255, (cells[i] / 255) * shown * 0.5);
-    }
-    if (glitch && glitch.amount > 0) {
-      const shift = Math.round(glitch.shift);
-      for (let y = Math.max(0, Math.floor(glitch.y)); y < Math.min(rows, glitch.y + glitch.h); y++) {
-        for (let x = 0; x < cols; x++) {
-          const from = Math.min(cols - 1, Math.max(0, x - shift));
-          levels[y * cols + x] = cells[(y * cols + from) * 4] / 255;
-        }
-      }
-    }
     addFingers(levels, sample, now);
     return levels;
   }
@@ -299,6 +284,7 @@
       ctx.stroke();
     }
 
+    const showLabels = width >= 600;
     ctx.font = '9px ui-monospace, Menlo, "DejaVu Sans Mono", monospace';
     ctx.textBaseline = "bottom";
     blobs.forEach((blob, k) => {
@@ -323,11 +309,13 @@
         ctx.stroke();
       }
       ctx.lineWidth = 1;
-      ctx.fillStyle = hit ? ink.overlap : ink.text;
-      ctx.fillText("ID " + blob.id.padStart(3, "0") + (hit ? "  OVERLAP" : ""), x, y - 2);
-      ctx.textBaseline = "top";
-      ctx.fillText(`x${Math.round(blob.cx * cellW)} y${Math.round(blob.cy * cellH)}`, x, y + h + 2);
-      ctx.textBaseline = "bottom";
+      if (showLabels) {
+        ctx.fillStyle = hit ? ink.overlap : ink.text;
+        ctx.fillText("ID " + blob.id.padStart(3, "0") + (hit ? "  OVERLAP" : ""), x, y - 2);
+        ctx.textBaseline = "top";
+        ctx.fillText(`x${Math.round(blob.cx * cellW)} y${Math.round(blob.cy * cellH)}`, x, y + h + 2);
+        ctx.textBaseline = "bottom";
+      }
     });
     drawLens(blobs, sample);
   }
@@ -347,7 +335,7 @@
     }
     const sample = window.hubField.sample(now);
     if (!sample) return;
-    const current = (camera.stream && cameraLevels(sample)) || pageLevels(sample, now);
+    const current = (camera.stream && cameraLevels(sample)) || fingerLevels(sample, now);
     if (previous && previous.length === current.length) {
       const threshold = camera.stream ? 0.09 : MOTION_THRESHOLD;
       const mask = dilate(motionMask(current, previous, threshold), sample.cols, sample.rows, 1);
@@ -358,6 +346,7 @@
       for (let i = 0; i < current.length; i++) previous[i] = previous[i] * 0.5 + current[i] * 0.5;
     } else {
       previous = current.slice();
+      draw([], sample);
     }
   }
 

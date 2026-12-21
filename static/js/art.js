@@ -2,15 +2,16 @@
   art.js: the moving ASCII art behind the page.
 
   How it works:
-  1. The window is split into a grid of character cells, like a terminal.
-  2. A scene is drawn once into that grid: blueprint geometry, circuit traces
-     and spires. Each cell stores four numbers: how bright it is,
-     which exact character it wants (if any), which layer it belongs to, and
-     when it appears, so the drawing plots itself in when the page loads.
-  3. Every frame, a small WebGL program (a "shader") turns each cell into a
-     character or a dot and adds the live effects: current running along the
-     circuits, glitch tears, color fringing, a scanner sweep, and a lens that
-     scrambles characters around the cursor.
+  1. The window is split into a grid of character cells, with an overscan margin
+     and two depth layers (far + near) for motion parallax on scroll or drag.
+  2. A scene is drawn once into those grids: edge-to-edge blueprint rings and
+     axes (far), inner blueprint with real data labels (hiding 0 values), and
+     3-level self-similar fractal circuit traces and spires (near).
+  3. On arrival, the blueprint assembles out of noise over ~1.5s while a single
+     looming pulse expands from behind the name. After arrival, the field stays
+     calm with at most one sudden event every 6 to 10 seconds.
+  4. Opening a book re-forms the field into the book's cover in glyphs, then
+     dissolves back into the blueprint on close.
 
   The page's real content is plain HTML on top, so everything still works if
   this file never runs. All of the art is generated here in code.
@@ -23,6 +24,7 @@
   const body = document.body;
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   const FONT = 'ui-monospace, "SFMono-Regular", Menlo, Consolas, "DejaVu Sans Mono", monospace';
+  const REVEAL_MS = 1500; // blueprint assembles out of noise within ~1.5s
 
   // ------------------------------------------------------------ characters
 
@@ -80,7 +82,8 @@
     pagesYear: parseInt(body.dataset.pagesYear, 10) || 0,
   };
 
-  const clamp01 = (v) => Math.max(0, Math.min(1, v));
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const clamp01 = (v) => clamp(v, 0, 1);
 
   // A random number generator that gives the same sequence for the same seed,
   // so the composition stays the same between visits.
@@ -97,35 +100,39 @@
 
   // ------------------------------------------------------------ the scene
 
-  // Draws the whole composition into a cols x rows grid.
-  // Returns the cell data plus the paths that live current can run along.
-  function buildScene(cols, rows, seed, aspect) {
+  // Draws the two-layer composition (far vast field + near blueprint/fractals) into
+  // overscanned grids of size sceneCols x sceneRows.
+  function buildScene(viewCols, viewRows, padX, padY, seed, aspect) {
     const rand = seededRandom(seed);
     const between = (a, b) => a + (b - a) * rand();
-    const int = (a, b) => Math.floor(between(a, b + 1));
+    const W = viewCols + padX * 2;
+    const H = viewRows + padY * 2;
     // Per cell: brightness, character, texture-field strength, reveal time.
-    // (The `layer` arguments below just label which part of the drawing a call belongs to.)
-    const cells = new Uint8Array(cols * rows * 4);
-    for (let i = 3; i < cells.length; i += 4) cells[i] = 255;
+    const near = new Uint8Array(W * H * 4);
+    const far = new Uint8Array(W * H * 4);
+    for (let i = 3; i < near.length; i += 4) {
+      near[i] = 255;
+      far[i] = 255;
+    }
     const traces = [];
     const tips = [];
 
-    function plot(x, y, value, ch, layer, reveal) {
+    function plotTo(buf, x, y, value, ch, reveal) {
       x = Math.round(x);
       y = Math.round(y);
-      if (x < 0 || y < 0 || x >= cols || y >= rows) return;
-      const i = (y * cols + x) * 4;
+      if (x < 0 || y < 0 || x >= W || y >= H) return;
+      const i = (y * W + x) * 4;
       let glyph = ch ? glyphCode(ch) : 0;
-      const old = cells[i + 1] ? GLYPHS[cells[i + 1] - 1] : "";
-      if (cells[i] && LINE_CHARS.has(old) && LINE_CHARS.has(ch) && old !== ch) glyph = glyphCode("┼");
+      const old = buf[i + 1] ? GLYPHS[buf[i + 1] - 1] : "";
+      if (buf[i] && LINE_CHARS.has(old) && LINE_CHARS.has(ch) && old !== ch) glyph = glyphCode("┼");
       const v = Math.round(clamp01(value) * 255);
-      if (v >= cells[i]) {
-        cells[i] = v;
-        cells[i + 1] = glyph;
+      if (v >= buf[i]) {
+        buf[i] = v;
+        buf[i + 1] = glyph;
       } else if (glyph === glyphCode("┼")) {
-        cells[i + 1] = glyph;
+        buf[i + 1] = glyph;
       }
-      cells[i + 3] = Math.min(cells[i + 3], Math.round(clamp01(reveal) * 250));
+      buf[i + 3] = Math.min(buf[i + 3], Math.round(clamp01(reveal) * 250));
     }
 
     // The character that best matches a direction on screen (sx right, sy down).
@@ -136,22 +143,20 @@
       return sx * sy > 0 ? "\\" : "/";
     }
 
-    // A straight line. r0 and r1 are when its two ends appear (0 = first, 1 = last).
-    function line(x0, y0, x1, y1, value, layer, r0, r1, ch, gap = 1) {
+    function lineTo(buf, x0, y0, x1, y1, value, r0, r1, ch, gap = 1) {
       const dx = x1 - x0;
       const dy = y1 - y0;
       const steps = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dy))));
       const glyph = ch || slopeChar(dx * aspect, dy);
       for (let s = 0; s <= steps; s += gap) {
         const t = s / steps;
-        plot(x0 + dx * t, y0 + dy * t, value, glyph, layer, r0 + (r1 - r0) * t);
+        plotTo(buf, x0 + dx * t, y0 + dy * t, value, glyph, r0 + (r1 - r0) * t);
       }
     }
 
-    // A circle (or part of one) that looks round even though cells are taller than wide.
-    function ring(cx, cy, radius, value, layer, r0, r1, start = 0, sweep = Math.PI * 2, gap = 1) {
+    function ringTo(buf, cx, cy, radius, value, r0, r1, start = 0, sweep = Math.PI * 2, gap = 1) {
       const rx = radius / aspect;
-      const steps = Math.ceil((rx + radius) * Math.abs(sweep)) + 8;
+      const steps = Math.ceil((rx + radius) * Math.abs(sweep)) + 12;
       let lastKey = "";
       let count = 0;
       for (let s = 0; s <= steps; s++) {
@@ -159,162 +164,225 @@
         const a = start + sweep * t;
         const x = Math.round(cx + Math.cos(a) * rx);
         const y = Math.round(cy + Math.sin(a) * radius);
+        if (x < 0 || y < 0 || x >= W || y >= H) continue;
         const key = x + "," + y;
         if (key === lastKey) continue;
         lastKey = key;
         if (count++ % gap) continue;
-        plot(x, y, value, slopeChar(-Math.sin(a), Math.cos(a)), layer, r0 + (r1 - r0) * t);
+        plotTo(buf, x, y, value, slopeChar(-Math.sin(a), Math.cos(a)), r0 + (r1 - r0) * t);
       }
     }
 
     function label(x, y, text, value, reveal) {
       [...text.toUpperCase()].forEach((ch, k) => {
-        if (ch !== " " && ch in GLYPH_INDEX) plot(x + k, y, value, ch, 6, reveal);
+        if (ch !== " " && ch in GLYPH_INDEX) plotTo(near, x + k, y, value, ch, reveal);
       });
     }
 
-    // A circuit trace: a straight run, a 45 degree jog, another straight run, then a pad.
-    function trace(x, y, dirX, run1, jog, dirY, run2, value, r0, r1) {
-      const path = [];
-      const total = Math.max(1, run1 + jog + run2);
-      let px = x;
-      let py = y;
-      let n = 0;
-      const step = (sx, sy, ch) => {
-        px += sx;
-        py += sy;
-        n += 1;
-        plot(px, py, value, ch, 2, r0 + ((r1 - r0) * n) / total);
-        path.push([Math.round(px), Math.round(py)]);
-      };
-      for (let k = 0; k < run1; k++) step(dirX, 0, "─");
-      for (let k = 0; k < jog; k++) step(dirX, dirY, dirX * dirY > 0 ? "\\" : "/");
-      for (let k = 0; k < run2; k++) step(0, dirY, "│");
-      plot(px, py, value + 0.15, "o", 2, r1);
-      if (path.length > 3) traces.push(path);
-    }
+    const portrait = viewCols * aspect < viewRows;
+    const cx = padX + viewCols * 0.5;
+    const cy = padY + viewRows * (portrait ? 0.36 : 0.44);
+    const R = Math.min(viewRows * 0.28, viewCols * aspect * 0.32);
 
-    const W = cols;
-    const H = rows;
-    const portrait = W * aspect < H; // screen taller than wide
+    // 1. Far layer: vast rings and full-bleed axes running off every edge of the screen.
+    const fgFar = 0.42;
+    ringTo(far, cx, cy, R * 1.65, fgFar * 0.85, 0.02, 0.35, -Math.PI / 2, Math.PI * 2, 2);
+    ringTo(far, cx, cy, R * 2.45, fgFar * 0.72, 0.05, 0.42, 0, Math.PI * 2, 2);
+    ringTo(far, cx, cy, R * 3.35, fgFar * 0.58, 0.08, 0.5, 0, Math.PI * 2, 3);
+    ringTo(far, cx, cy, R * 4.3, fgFar * 0.45, 0.12, 0.55, 0, Math.PI * 2, 4);
 
-    // 1. Blueprint geometry, centered behind the name.
-    const cx = W * 0.5;
-    const cy = H * (portrait ? 0.42 : 0.47);
-    const R = Math.min(H * 0.27, W * aspect * 0.3); // base radius, measured in rows
-    const g = 0.58;
-    ring(cx, cy, R * 1.4, g * 0.8, 1, 0.02, 0.3, -Math.PI / 2, Math.PI * 2, 2);
-    ring(cx, cy, R, g, 1, 0.05, 0.35);
-    ring(cx, cy, R * 0.55, g, 1, 0.1, 0.4);
-    for (let k = 0; k < 6; k++) {
-      const a = (k / 6) * Math.PI * 2 - Math.PI / 2;
-      const px = cx + (Math.cos(a) * R * 0.5) / aspect;
-      const py = cy + Math.sin(a) * R * 0.5;
-      ring(px, py, R * 0.5, g * 0.7, 1, 0.15 + k * 0.03, 0.35 + k * 0.03);
-    }
-    const side = (R * 1.15) / aspect; // pillar distance from the center, in columns
-    const top = cy - R * 1.65;
-    const bottom = cy + R * 1.65;
-    line(cx - side, top, cx - side, bottom, g, 1, 0, 0.25, "│");
-    line(cx + side, top, cx + side, bottom, g, 1, 0, 0.25, "│");
-    [top, cy, bottom].forEach((y, k) => {
-      line(cx - side - 4, y, cx + side + 4, y, g * 0.9, 1, 0.05 * k, 0.3 + 0.05 * k, "─");
-      for (let x = Math.ceil(cx - side); x <= cx + side; x += 4) plot(x, y + 1, g * 0.6, "·", 1, 0.3);
-    });
-    line(cx - side, top, cx, bottom, g * 0.55, 1, 0.2, 0.5);
-    line(cx + side, top, cx, bottom, g * 0.55, 1, 0.2, 0.5);
-    line(cx - side, bottom, cx, top, g * 0.55, 1, 0.25, 0.55);
-    line(cx + side, bottom, cx, top, g * 0.55, 1, 0.25, 0.55);
-    line(cx, top - 2, cx, bottom + 2, g * 0.7, 1, 0, 0.3, "│", 2);
-    label(cx - side + 2, top + 1, "FIG. " + numbers.books, 0.65, 0.45);
-    label(cx + 2, top - 2, "AXIS", 0.55, 0.4);
-    label(cx + side + 2, top, "LV." + numbers.repos, 0.55, 0.5);
-    label(cx + side + 2, cy, "PG." + numbers.pagesYear, 0.55, 0.5);
-    if (cx - side - 9 >= 0) label(cx - side - 9, cy - 2, "PLANE", 0.5, 0.55);
+    // Full-bleed cardinal axes and outer meridian rails running off top, bottom, left, right.
+    lineTo(far, cx, 0, cx, H - 1, fgFar * 0.75, 0.0, 0.3, "│", 2);
+    lineTo(far, 0, cy, W - 1, cy, fgFar * 0.75, 0.0, 0.3, "─", 2);
+    const outerSide = (R * 2.15) / aspect;
+    lineTo(far, cx - outerSide, 0, cx - outerSide, H - 1, fgFar * 0.55, 0.05, 0.38, "│", 2);
+    lineTo(far, cx + outerSide, 0, cx + outerSide, H - 1, fgFar * 0.55, 0.05, 0.38, "│", 2);
+    lineTo(far, 0, cy - R * 1.65, W - 1, cy - R * 1.65, fgFar * 0.55, 0.05, 0.38, "─", 2);
+    lineTo(far, 0, cy + R * 1.65, W - 1, cy + R * 1.65, fgFar * 0.55, 0.05, 0.38, "─", 2);
+    // Long diagonal construction rays extending off all corners.
+    const diagSpan = Math.max(W, H) * 1.1;
+    lineTo(far, cx - diagSpan / aspect, cy - diagSpan, cx + diagSpan / aspect, cy + diagSpan, fgFar * 0.36, 0.1, 0.48, null, 3);
+    lineTo(far, cx + diagSpan / aspect, cy - diagSpan, cx - diagSpan / aspect, cy + diagSpan, fgFar * 0.36, 0.1, 0.48, null, 3);
 
-    // 2. A circuit: a spine with a crossbar near the top, and traces branching off it.
-    const c = 0.92;
-    const spineX = Math.round(W * (portrait ? 0.86 : 0.84));
-    const spineEnd = Math.round(H * (portrait ? 0.34 : 0.62));
-    const barY = Math.round(H * 0.14);
-    line(spineX, 0, spineX, spineEnd, c, 2, 0.15, 0.45, "│");
-    line(spineX - 12, barY, spineX + 10, barY, c, 2, 0.2, 0.4, "─");
-    const traceCount = portrait ? 7 : 12;
-    for (let k = 0; k < traceCount; k++) {
-      if (rand() < 0.35) {
-        const x = spineX + int(-11, 9);
-        trace(x, barY, rand() < 0.5 ? -1 : 1, int(0, 3), int(1, 3), rand() < 0.7 ? 1 : -1, int(3, 10), c, 0.3, 0.7);
-      } else {
-        const y = int(barY + 2, Math.max(barY + 3, spineEnd - 2));
-        const dirX = rand() < 0.6 ? -1 : 1;
-        const dirY = rand() < 0.5 ? -1 : 1;
-        const run1 = int(3, 14);
-        const jog = int(1, 4);
-        const run2 = int(2, 9);
-        trace(spineX, y, dirX, run1, jog, dirY, run2, c, 0.35, 0.8);
-        if (rand() < 0.35) trace(spineX, y + 2, dirX, run1 + 2, jog, dirY, run2, c * 0.9, 0.4, 0.85); // a parallel bus line
-      }
-    }
-    if (!portrait) {
-      const leftX = Math.round(W * 0.1);
-      const leftEnd = Math.round(H * 0.3);
-      line(leftX, 0, leftX, leftEnd, c * 0.8, 2, 0.2, 0.5, "│");
-      for (let k = 0; k < 5; k++) {
-        trace(leftX, int(2, leftEnd - 1), rand() < 0.5 ? -1 : 1, int(2, 8), int(1, 3), rand() < 0.5 ? -1 : 1, int(2, 6), c * 0.85, 0.3, 0.75);
-      }
-    }
-
-    // 3. Spires growing up from the bottom left, with thorns, beads and a cross on top.
-    const ground = H - 1;
-    const zoneStart = W * 0.03;
-    const zoneEnd = W * (portrait ? 0.45 : 0.3);
-    for (let x = Math.floor(zoneStart) - 2; x <= zoneEnd + 3; x++) {
-      if (rand() < 0.8) plot(x, ground, 0.5, "_", 3, 0.3);
-    }
-    const spireCount = portrait ? 5 : 8;
-    for (let k = 0; k < spireCount; k++) {
-      const x = Math.round(between(zoneStart, zoneEnd));
-      const height = Math.max(4, Math.round(H * between(0.12, portrait ? 0.38 : 0.5)));
-      const topY = ground - height;
-      const value = 0.95;
-      const path = [];
-      for (let y = ground; y >= topY; y--) {
-        const f = (ground - y) / height; // 0 at the ground, 1 at the tip
-        plot(x, y, value, "│", 3, 0.35 + 0.55 * f);
-        path.push([x, y]);
-        if (y < ground - 1 && y > topY + 1 && rand() < 0.22) {
-          const dir = rand() < 0.5 ? -1 : 1;
-          const len = int(1, 3);
-          for (let j = 1; j <= len; j++) plot(x + dir * j, y - j, value * 0.8, dir < 0 ? "\\" : "/", 3, 0.4 + 0.55 * f);
-        }
-        if (rand() < 0.05) plot(x, y, value, "o", 3, 0.35 + 0.55 * f);
-      }
-      plot(x - 1, topY + 1, value, "─", 3, 0.92);
-      plot(x + 1, topY + 1, value, "─", 3, 0.92);
-      plot(x, topY + 1, value, "┼", 3, 0.92);
-      plot(x, topY - 1, value, "·", 3, 0.95);
-      tips.push([x, Math.max(0, topY - 1)]);
-      traces.push(path); // current can climb the spires too
-    }
-    for (let k = 0; k < (portrait ? 3 : 5); k++) {
-      ring(between(zoneStart, zoneEnd), ground - between(1, H * 0.12), between(1.5, 3.5), 0.5, 3, 0.45, 0.7, between(0, Math.PI * 2), Math.PI * between(0.8, 1.4));
-    }
-
-    // 4. A soft field of texture under the lines: a halo around the blueprint
-    // and haze rising off the ground. The shader makes it drift and shimmer,
-    // which gives the dense, living ASCII grain.
+    // Soft distant texture halo in the far layer.
     for (let y = 0; y < H; y++) {
       for (let x = 0; x < W; x++) {
         const hx = (x - cx) * aspect;
         const hy = y - cy;
         const d = Math.sqrt(hx * hx + hy * hy);
-        const halo = Math.exp(-Math.pow((d - R * 1.75) / (R * 0.32), 2)) * 0.55;
-        const haze = Math.pow(clamp01((y - H * 0.68) / (H * 0.32)), 1.6) * 0.5;
-        cells[(y * W + x) * 4 + 2] = Math.round(clamp01(Math.max(halo, haze)) * 255);
+        const halo = Math.exp(-Math.pow((d - R * 1.9) / (R * 0.42), 2)) * 0.36;
+        const haze = Math.pow(clamp01((y - (padY + viewRows * 0.72)) / (viewRows * 0.32)), 1.8) * 0.3;
+        far[(y * W + x) * 4 + 2] = Math.round(clamp01(Math.max(halo, haze)) * 255);
       }
     }
 
-    return { cells, traces, tips };
+    // 2. Near layer: inner blueprint geometry centered behind the name.
+    const g = 0.62;
+    ringTo(near, cx, cy, R, g, 0.06, 0.42);
+    ringTo(near, cx, cy, R * 0.56, g * 0.9, 0.12, 0.48);
+    for (let k = 0; k < 6; k++) {
+      const a = (k / 6) * Math.PI * 2 - Math.PI / 2;
+      const px = cx + (Math.cos(a) * R * 0.5) / aspect;
+      const py = cy + Math.sin(a) * R * 0.5;
+      ringTo(near, px, py, R * 0.5, g * 0.65, 0.18 + k * 0.03, 0.44 + k * 0.03, 0, Math.PI * 2, 2);
+    }
+    const side = (R * 1.15) / aspect;
+    const top = cy - R * 1.65;
+    const bottom = cy + R * 1.65;
+    // Inner pillars run off the top and bottom edges so the diagram reads as larger than the viewport.
+    lineTo(near, cx - side, 0, cx - side, H - 1, g * 0.85, 0.02, 0.32, "│");
+    lineTo(near, cx + side, 0, cx + side, H - 1, g * 0.85, 0.02, 0.32, "│");
+    [top, cy, bottom].forEach((y, k) => {
+      lineTo(near, 0, y, W - 1, y, g * 0.72, 0.06 * k, 0.36 + 0.06 * k, "─", k === 1 ? 2 : 1);
+      for (let x = Math.ceil(cx - side); x <= cx + side; x += 4) plotTo(near, x, y + 1, g * 0.55, "·", 0.35);
+    });
+    // Hide blueprint numbers when their value is 0.
+    if (numbers.books > 0) label(cx - side + 2, top + 1, "FIG. " + numbers.books, 0.68, 0.48);
+    label(cx + 2, top - 2, "AXIS", 0.56, 0.42);
+    if (numbers.repos > 0) label(cx + side + 2, top, "LV." + numbers.repos, 0.58, 0.52);
+    if (numbers.pagesYear > 0) label(cx + side + 2, cy, "PG." + numbers.pagesYear, 0.58, 0.52);
+    if (cx - side - 9 >= padX) label(cx - side - 9, cy - 2, "PLANE", 0.5, 0.55);
+
+    // 3. Self-similar 3-level fractal circuit (depth 0 -> 1 -> 2), rooted off the top/right edges.
+    const c = 0.9;
+    function branchCircuit(x, y, dirX, dirY, len, depth, r0, r1) {
+      if (len < 2 || depth > 2) return;
+      const run1 = Math.max(2, Math.round(len * 0.48));
+      const jog = Math.max(1, Math.round(len * 0.22));
+      const run2 = Math.max(2, Math.round(len * 0.42));
+      const total = run1 + jog + run2;
+      const val = c * (1 - depth * 0.14);
+      const path = [];
+      let px = x;
+      let py = y;
+      let n = 0;
+      let tap1 = null;
+      let tap2 = null;
+
+      const step = (sx, sy, ch) => {
+        px += sx;
+        py += sy;
+        n += 1;
+        plotTo(near, px, py, val, ch, r0 + ((r1 - r0) * n) / total);
+        path.push([Math.round(px), Math.round(py)]);
+      };
+
+      const tap1At = Math.max(1, Math.round(run1 * 0.55));
+      for (let k = 0; k < run1; k++) {
+        step(dirX, 0, "─");
+        if (k + 1 === tap1At) tap1 = [px, py];
+      }
+      for (let k = 0; k < jog; k++) {
+        step(dirX, dirY, dirX * dirY > 0 ? "\\" : "/");
+      }
+      tap2 = [px, py];
+      for (let k = 0; k < run2; k++) {
+        step(0, dirY, "│");
+      }
+      plotTo(near, px, py, Math.min(1, val + 0.1), "o", r1);
+      if (path.length > 3) traces.push(path);
+
+      // Two self-similar child branches per level (3 levels total: depth 0, 1, 2).
+      if (depth < 2) {
+        const childLen = len * 0.58;
+        const rMid = r0 + (r1 - r0) * 0.45;
+        if (tap1) branchCircuit(tap1[0], tap1[1], dirX, -dirY, childLen, depth + 1, rMid, Math.min(0.95, r1 + 0.08));
+        if (tap2) branchCircuit(tap2[0], tap2[1], -dirX, dirY, childLen * 0.9, depth + 1, rMid + 0.05, Math.min(0.98, r1 + 0.12));
+      }
+    }
+
+    const spineX = Math.round(padX + viewCols * (portrait ? 0.87 : 0.84));
+    const spineEnd = Math.round(padY + viewRows * (portrait ? 0.42 : 0.66));
+    const barY = Math.round(padY + viewRows * 0.14);
+    // Main bus runs off the top edge, crossbar runs off the right edge.
+    lineTo(near, spineX, 0, spineX, spineEnd, c, 0.14, 0.44, "│");
+    lineTo(near, spineX - 10, barY, W - 1, barY, c * 0.92, 0.18, 0.42, "─");
+
+    const mainBranches = portrait ? 3 : 4;
+    for (let k = 0; k < mainBranches; k++) {
+      const frac = (k + 0.6) / (mainBranches + 0.4);
+      const by = Math.round(barY + frac * (spineEnd - barY - 2));
+      const dirX = k % 2 === 0 ? -1 : 1;
+      const dirY = k % 2 === 0 ? 1 : -1;
+      const len = portrait ? between(8, 12) : between(11, 17);
+      branchCircuit(spineX, by, dirX, dirY, len, 0, 0.28 + k * 0.05, 0.72 + k * 0.04);
+    }
+
+    if (!portrait) {
+      const leftX = Math.round(padX + viewCols * 0.11);
+      const leftEnd = Math.round(padY + viewRows * 0.36);
+      lineTo(near, leftX, 0, leftX, leftEnd, c * 0.82, 0.18, 0.48, "│");
+      lineTo(near, 0, barY + 4, leftX + 6, barY + 4, c * 0.75, 0.2, 0.44, "─");
+      for (let k = 0; k < 2; k++) {
+        const by = Math.round(padY + viewRows * (0.12 + k * 0.14));
+        branchCircuit(leftX, by, k === 0 ? 1 : -1, 1, between(9, 13), 0, 0.32 + k * 0.06, 0.74);
+      }
+    }
+
+    // 4. Self-similar 3-level fractal spires growing up from the bottom-left edge.
+    const ground = padY + viewRows - 1;
+    const zoneStart = padX + viewCols * 0.05;
+    const zoneEnd = padX + viewCols * (portrait ? 0.42 : 0.28);
+    lineTo(near, 0, ground, zoneEnd + 4, ground, 0.48, 0.28, 0.44, "_", 1);
+
+    function branchSpire(x, y, angle, len, depth, r0, r1) {
+      if (len < 2.2 || depth > 2) return;
+      const dx = (Math.cos(angle) * len) / aspect;
+      const dy = Math.sin(angle) * len;
+      const x1 = x + dx;
+      const y1 = y + dy;
+      const steps = Math.max(2, Math.ceil(Math.max(Math.abs(dx), Math.abs(dy))));
+      const val = 0.94 * (1 - depth * 0.15);
+      const ch = depth === 0 && Math.abs(angle + Math.PI / 2) < 0.18 ? "│" : slopeChar(dx * aspect, dy);
+      const path = [];
+
+      for (let s = 0; s <= steps; s++) {
+        const t = s / steps;
+        const px = Math.round(x + dx * t);
+        const py = Math.round(y + dy * t);
+        plotTo(near, px, py, val, ch, r0 + (r1 - r0) * t);
+        if (depth <= 1) path.push([px, py]);
+      }
+      if (path.length > 3) traces.push(path);
+
+      if (depth === 0) {
+        const tx = Math.round(x1);
+        const ty = Math.round(y1);
+        plotTo(near, tx - 1, ty + 1, val, "─", 0.9);
+        plotTo(near, tx + 1, ty + 1, val, "─", 0.9);
+        plotTo(near, tx, ty + 1, val, "┼", 0.9);
+        plotTo(near, tx, ty - 1, val, "·", 0.94);
+        tips.push([tx, Math.max(0, ty - 1)]);
+      }
+
+      // Self-similar recursive branching over 3 levels (depth 0 -> 1 -> 2).
+      if (depth < 2) {
+        const spread = 0.52 + between(-0.05, 0.05);
+        const scale = 0.56;
+        for (const frac of [0.46, 0.78]) {
+          const bx = x + dx * frac;
+          const by = y + dy * frac;
+          const childLen = len * scale * (frac > 0.6 ? 0.85 : 1.0);
+          const childR0 = r0 + (r1 - r0) * frac;
+          const childR1 = Math.min(0.96, childR0 + 0.22);
+          branchSpire(bx, by, angle - spread, childLen, depth + 1, childR0, childR1);
+          branchSpire(bx, by, angle + spread, childLen, depth + 1, childR0, childR1);
+        }
+      }
+    }
+
+    const spireCount = portrait ? 3 : 5;
+    for (let k = 0; k < spireCount; k++) {
+      const frac = spireCount === 1 ? 0.5 : k / (spireCount - 1);
+      const sx = Math.round(zoneStart + frac * (zoneEnd - zoneStart) + between(-1.5, 1.5));
+      const height = Math.max(9, Math.round(viewRows * between(0.2, portrait ? 0.36 : 0.46)));
+      const lean = between(-0.07, 0.07);
+      // Root stem extends below viewport into overscan so spires run off the bottom edge.
+      lineTo(near, sx, H - 1, sx, ground, 0.78, 0.25, 0.35, "│");
+      branchSpire(sx, ground, -Math.PI / 2 + lean, height, 0, 0.32 + k * 0.04, 0.86);
+    }
+
+    return { near, far, traces, tips, width: W, height: H };
   }
 
   // ------------------------------------------------------------ the shader
@@ -334,22 +402,27 @@ precision highp float;
 precision mediump float;
 #endif
 varying vec2 vUv;
-uniform sampler2D uScene;   // r: brightness, g: character + 1, b: texture field, a: reveal time
-uniform sampler2D uLive;    // r: current and sparks, g: character + 1
+uniform sampler2D uScene;   // near layer: r brightness, g glyph+1, b texture, a reveal time
+uniform sampler2D uFar;     // far layer: vast outer rings and axes (slower parallax)
+uniform sampler2D uLive;    // near-layer live current and sparks
 uniform sampler2D uAtlas;   // every character, side by side
-uniform vec2 uGrid;         // columns, rows
+uniform vec2 uGrid;         // viewport columns, rows
+uniform vec2 uSceneGrid;    // overscanned scene columns, rows
+uniform vec2 uPad;          // overscan padding in cells
+uniform vec2 uParallax;     // near-layer parallax offset in cells
 uniform float uGlyphs;      // how many characters are in the atlas
 uniform float uRamp;        // how many of them form the brightness ramp
 uniform float uTime;
-uniform float uReveal;      // 0 to 1: how much of the drawing has plotted in
+uniform float uReveal;      // 0 to 1: blueprint assembling out of noise
 uniform float uDots;        // 1 = draw dots instead of characters
 uniform float uAspect;      // cell width / cell height
 uniform vec3 uFg;
 uniform vec3 uBg;
 uniform vec3 uAccent;
-uniform vec3 uPointer;      // x, y in cells, z = strength
+uniform vec3 uPointer;      // x, y in viewport cells, z = strength
 uniform vec4 uGlitch;       // band top, band height, sideways shift, strength
-uniform float uScan;        // the scanner's column
+uniform vec4 uLoom;         // cx, cy in viewport cells, radius, strength
+uniform float uFarDim;      // 1 normally, lower when book cover is open
 
 float hash(vec2 p) {
   p = fract(p * vec2(123.34, 456.21));
@@ -357,7 +430,7 @@ float hash(vec2 p) {
   return fract(p.x * p.y);
 }
 
-// Smooth random hills: nearby cells get similar values, which makes the grain drift.
+// Smooth random hills: nearby cells get similar values, which makes the halo drift gently.
 float noise(vec2 p) {
   vec2 i = floor(p);
   vec2 f = fract(p);
@@ -367,7 +440,8 @@ float noise(vec2 p) {
 }
 
 vec4 cellAt(sampler2D tex, vec2 cell) {
-  return texture2D(tex, (cell + 0.5) / uGrid);
+  vec2 clamped = clamp(cell, vec2(0.0), uSceneGrid - 1.0);
+  return texture2D(tex, (clamped + 0.5) / uSceneGrid);
 }
 
 float glyphAt(float index, vec2 local) {
@@ -388,25 +462,56 @@ void main() {
   vec2 cell = floor(pos);
   vec2 local = fract(pos);
 
-  vec4 scene = cellAt(uScene, cell);
-  vec4 live = cellAt(uLive, cell);
-  float shown = step(scene.a, uReveal);
-  float level = scene.r * shown;
+  // Two-layer parallax: far layer drifts at 0.35x, near layer at 1.0x.
+  vec2 nearCell = floor(pos + uPad + uParallax);
+  vec2 farCell = floor(pos + uPad + uParallax * 0.35);
 
-  // VHS smear: inside a glitch band, brightness drags to the right
-  float smear = max(cellAt(uScene, cell - vec2(1.0, 0.0)).r * 0.7,
-                max(cellAt(uScene, cell - vec2(2.0, 0.0)).r * 0.45,
-                    cellAt(uScene, cell - vec2(3.0, 0.0)).r * 0.25));
+  vec4 near = cellAt(uScene, nearCell);
+  vec4 far = cellAt(uFar, farCell);
+  vec4 live = cellAt(uLive, nearCell);
+
+  float useNear = step(far.r * uFarDim, near.r);
+  float rawLevel = max(near.r, far.r * uFarDim);
+  float rawGlyph = useNear > 0.5 ? near.g : far.g;
+  float rawReveal = useNear > 0.5 ? near.a : far.a;
+  float rawTex = max(near.b, far.b * uFarDim);
+
+  // Aesthetic aha: during arrival (~1.5s), scattered noise locks cell-by-cell into the blueprint.
+  float threshold = rawReveal * 0.72 + hash(cell * 1.37) * 0.28;
+  float settled = uReveal >= 0.999 ? 1.0 : smoothstep(threshold - 0.14, threshold + 0.08, uReveal);
+  float level = rawLevel * settled;
+
+  float noiseGate = (1.0 - settled) * (1.0 - uReveal);
+  float arrivalNoise = 0.0;
+  if (noiseGate > 0.01) {
+    float nTick = floor(uTime * 11.0);
+    float nHash = hash(cell * 2.13 + nTick);
+    arrivalNoise = step(0.58, nHash) * noiseGate * 0.62;
+    level = max(level, arrivalNoise);
+  }
+
+  // VHS smear: inside a brief glitch band, brightness drags to the right.
+  float smear = max(cellAt(uScene, nearCell - vec2(1.0, 0.0)).r * 0.7,
+                max(cellAt(uScene, nearCell - vec2(2.0, 0.0)).r * 0.45,
+                    cellAt(uScene, nearCell - vec2(3.0, 0.0)).r * 0.25));
   level = max(level, smear * band);
 
-  level *= 0.86 + 0.14 * hash(cell + floor(uTime * 9.0));          // flicker
-  level *= 0.9 + 0.1 * sin(uTime * 0.7 + cell.y * 0.05);           // slow breathing
-  float drift = noise(cell * vec2(0.11, 0.19) + vec2(uTime * 0.35, -uTime * 0.22));
-  level = max(level, scene.b * uReveal * (0.15 + 0.85 * drift) * 0.62);      // texture field
-  level = max(level, step(0.988, hash(cell * 1.31 + floor(uTime * 0.6))) * 0.16);  // dust
-  level += exp(-abs(pos.x - uScan) * 0.8) * (scene.r * shown * 0.55 + 0.04);      // scanner
+  // Gentle breathing and slow texture drift (no constant random flicker).
+  level *= 0.94 + 0.06 * sin(uTime * 0.45 + cell.y * 0.04);
+  float drift = noise(farCell * vec2(0.11, 0.19) + vec2(uTime * 0.18, -uTime * 0.12));
+  level = max(level, rawTex * uReveal * (0.2 + 0.8 * drift) * 0.55);
   level = max(level, live.r);
 
+  // Arrival looming pulse: one expanding wave from behind the name.
+  float loomWave = 0.0;
+  if (uLoom.w > 0.001) {
+    vec2 ld = (cell + 0.5 - uLoom.xy) * vec2(uAspect, 1.0);
+    float lDist = length(ld);
+    loomWave = exp(-pow((lDist - uLoom.z) / 3.0, 2.0)) * uLoom.w;
+    level = max(level, loomWave * (0.35 + rawLevel * 0.65));
+  }
+
+  // Subtle pointer response.
   vec2 delta = (cell + 0.5 - uPointer.xy) * vec2(uAspect, 1.0);
   float dist = length(delta);
   float lens = uPointer.z * (1.0 - smoothstep(3.5, 6.5, dist));
@@ -415,22 +520,24 @@ void main() {
   float index;
   if (live.g > 0.0) {
     index = floor(live.g * 255.0 + 0.5) - 1.0;
-  } else if (scene.g > 0.0 && shown > 0.5) {
-    index = floor(scene.g * 255.0 + 0.5) - 1.0;
+  } else if (rawGlyph > 0.0 && settled > 0.5) {
+    index = floor(rawGlyph * 255.0 + 0.5) - 1.0;
+  } else if (arrivalNoise > 0.05 && settled <= 0.5) {
+    index = 1.0 + floor(hash(cell * 4.3 + floor(uTime * 11.0)) * (uRamp - 1.0));
   } else {
     index = floor(clamp(level, 0.0, 1.0) * (uRamp - 1.0) + 0.5);
   }
   if (lens > 0.01) {
-    float tick = floor(uTime * 16.0);
+    float tick = floor(uTime * 12.0);
     if (hash(cell + tick) < lens) index = 1.0 + floor(hash(cell * 3.7 + tick) * (uRamp - 1.0));
-    level = max(level, lens * (0.3 + 0.7 * hash(cell + floor(uTime * 5.0))));
+    level = max(level, lens * (0.3 + 0.6 * hash(cell + floor(uTime * 4.0))));
   }
   if (halo > 0.25 && level < 0.3) {
     index = 1.0;
-    level = max(level, halo * 0.5);
+    level = max(level, halo * 0.45);
   }
 
-  float ca = uGlitch.w * 0.28;   // color fringing, only while a glitch tears through
+  float ca = uGlitch.w * 0.26; // color fringing, only during a brief glitch tear
   float strength = clamp(level * 1.15, 0.0, 1.0);
   vec3 ink;
   if (uDots > 0.5) {
@@ -440,7 +547,8 @@ void main() {
     ink = vec3(glyphAt(index, local + vec2(ca, 0.0)), glyphAt(index, local), glyphAt(index, local - vec2(ca, 0.0))) * strength;
   }
   vec3 color = mix(uBg, uFg, ink);
-  color = mix(color, uAccent, ink.g * clamp(live.r * 1.2, 0.0, 1.0) * 0.85);
+  float accentMix = clamp(max(live.r * 1.2, loomWave * 0.8), 0.0, 1.0) * 0.85;
+  color = mix(color, uAccent, ink.g * accentMix);
   gl_FragColor = vec4(color, 1.0);
 }`;
 
@@ -505,21 +613,27 @@ void main() {
   let textures = {};
   let cols = 0;
   let rows = 0;
+  let padX = 0;
+  let padY = 0;
+  let sceneCols = 0;
+  let sceneRows = 0;
   let cellW = 9;
   let cellH = 15;
   let aspect = 0.6;
   let sizeKey = "";
   let scene = null;
-  let base = null; // the blueprint cells, kept so a book cover can dissolve back into them
+  let baseNear = null; // the near blueprint cells, kept so a book cover can dissolve back into them
   let live = null;
   let rafId = 0;
   let lastFrame = 0;
   let revealStart = 0;
+  let nextEventAt = 0;
   const timeZero = performance.now();
   const pulses = [];
   const sparks = [];
   const pointer = { x: -100, y: -100, last: -1e9 };
-  const glitch = { y: 0, h: 0, shift: 0, amount: 0, until: 0, next: performance.now() + 2500 };
+  const parallax = { x: 0, y: 0, dragX: 0, dragY: 0 };
+  const glitch = { y: 0, h: 0, shift: 0, amount: 0, until: 0 };
 
   function compile(type, source) {
     const shader = gl.createShader(type);
@@ -555,21 +669,24 @@ void main() {
     gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 0, 0);
 
     [
-      "uScene", "uLive", "uAtlas", "uGrid", "uGlyphs", "uRamp", "uTime", "uReveal", "uDots",
-      "uAspect", "uFg", "uBg", "uAccent", "uPointer", "uGlitch", "uScan",
+      "uScene", "uFar", "uLive", "uAtlas", "uGrid", "uSceneGrid", "uPad", "uParallax",
+      "uGlyphs", "uRamp", "uTime", "uReveal", "uDots", "uAspect",
+      "uFg", "uBg", "uAccent", "uPointer", "uGlitch", "uLoom", "uFarDim",
     ].forEach((name) => {
       uniforms[name] = gl.getUniformLocation(program, name);
     });
 
     textures.scene = makeTexture(gl.NEAREST);
+    textures.far = makeTexture(gl.NEAREST);
     textures.live = makeTexture(gl.NEAREST);
     textures.atlas = makeTexture(gl.LINEAR);
     gl.bindTexture(gl.TEXTURE_2D, textures.atlas);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, makeAtlas());
 
     gl.uniform1i(uniforms.uScene, 0);
-    gl.uniform1i(uniforms.uLive, 1);
-    gl.uniform1i(uniforms.uAtlas, 2);
+    gl.uniform1i(uniforms.uFar, 1);
+    gl.uniform1i(uniforms.uLive, 2);
+    gl.uniform1i(uniforms.uAtlas, 3);
     gl.uniform1f(uniforms.uGlyphs, GLYPHS.length);
     gl.uniform1f(uniforms.uRamp, RAMP.length);
   }
@@ -577,9 +694,11 @@ void main() {
   function uploadScene() {
     if (!gl) return;
     gl.bindTexture(gl.TEXTURE_2D, textures.scene);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, cols, rows, 0, gl.RGBA, gl.UNSIGNED_BYTE, scene.cells);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, sceneCols, sceneRows, 0, gl.RGBA, gl.UNSIGNED_BYTE, scene.near);
+    gl.bindTexture(gl.TEXTURE_2D, textures.far);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, sceneCols, sceneRows, 0, gl.RGBA, gl.UNSIGNED_BYTE, scene.far);
     gl.bindTexture(gl.TEXTURE_2D, textures.live);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, cols, rows, 0, gl.RGBA, gl.UNSIGNED_BYTE, live);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, sceneCols, sceneRows, 0, gl.RGBA, gl.UNSIGNED_BYTE, live);
   }
 
   // Works out the grid for the current window size and redraws the scene.
@@ -600,11 +719,15 @@ void main() {
     canvas.height = Math.round(h * dpr);
     cols = Math.ceil(w / cellW);
     rows = Math.ceil(h / cellH);
-    scene = buildScene(cols, rows, state.seed, aspect);
-    base = scene.cells.slice();
+    padX = Math.max(8, Math.round(cols * 0.14));
+    padY = Math.max(8, Math.round(rows * 0.14));
+    sceneCols = cols + padX * 2;
+    sceneRows = rows + padY * 2;
+    scene = buildScene(cols, rows, padX, padY, state.seed, aspect);
+    baseNear = scene.near.slice();
     if (morph.source && morph.rect) morph.target = coverCells(morph.source, morph.rect);
     morph.dirty = true;
-    live = new Uint8Array(cols * rows * 4);
+    live = new Uint8Array(sceneCols * sceneRows * 4);
     pulses.length = 0;
     sparks.length = 0;
     uploadScene();
@@ -614,8 +737,8 @@ void main() {
   // ------------------------------------------------------------ live effects
 
   function setLive(x, y, value, glyph) {
-    if (x < 0 || y < 0 || x >= cols || y >= rows) return;
-    const i = (y * cols + x) * 4;
+    if (x < 0 || y < 0 || x >= sceneCols || y >= sceneRows) return;
+    const i = (y * sceneCols + x) * 4;
     const v = Math.round(clamp01(value) * 255);
     if (v > live[i]) live[i] = v;
     if (glyph) live[i + 1] = glyph;
@@ -624,7 +747,7 @@ void main() {
   function spawnPulse() {
     if (!scene.traces.length) return;
     const path = scene.traces[Math.floor(Math.random() * scene.traces.length)];
-    pulses.push({ path, at: 0, speed: 9 + Math.random() * 16, tail: 4 + Math.floor(Math.random() * 6) });
+    pulses.push({ path, at: 0, speed: 12 + Math.random() * 10, tail: 5 + Math.floor(Math.random() * 4) });
   }
 
   function triggerGlitch(now, y, height, shift) {
@@ -632,12 +755,29 @@ void main() {
     glitch.h = height;
     glitch.shift = shift;
     glitch.amount = 1;
-    glitch.until = now + 90 + Math.random() * 160;
+    glitch.until = now + 110 + Math.random() * 120;
   }
 
-  function updateLive(dt, now, revealed) {
+  // At most one sudden event every 6 to 10 seconds after arrival (no constant flicker).
+  function scheduleNextEvent(now) {
+    nextEventAt = now + 6000 + Math.random() * 4000;
+  }
+
+  function updateLive(dt, now, settled) {
     live.fill(0);
-    if (revealed && pulses.length < Math.min(18, scene.traces.length) && Math.random() < dt * 4) spawnPulse();
+    if (settled && now >= nextEventAt) {
+      const roll = Math.random();
+      if (roll < 0.5 && scene.traces.length) {
+        spawnPulse();
+      } else if (roll < 0.8 && scene.tips.length) {
+        const [x, y] = scene.tips[Math.floor(Math.random() * scene.tips.length)];
+        sparks.push({ x, y, life: 0.35 });
+      } else {
+        triggerGlitch(now, Math.random() * rows, 1 + Math.random() * 3, (Math.random() < 0.5 ? -1 : 1) * (2 + Math.random() * 7));
+      }
+      scheduleNextEvent(now);
+    }
+
     for (let p = pulses.length - 1; p >= 0; p--) {
       const pulse = pulses[p];
       pulse.at += pulse.speed * dt;
@@ -653,10 +793,7 @@ void main() {
         setLive(x, y, Math.pow(1 - k / (pulse.tail + 1), 1.6), 0);
       }
     }
-    if (revealed && scene.tips.length && Math.random() < dt * 1.5) {
-      const [x, y] = scene.tips[Math.floor(Math.random() * scene.tips.length)];
-      sparks.push({ x, y, life: 0.25 });
-    }
+
     for (let s = sparks.length - 1; s >= 0; s--) {
       const spark = sparks[s];
       spark.life -= dt;
@@ -668,11 +805,8 @@ void main() {
       setLive(spark.x - 1, spark.y, 0.6, glyphCode("-"));
       setLive(spark.x + 1, spark.y, 0.6, glyphCode("-"));
     }
+
     if (now > glitch.until) glitch.amount = 0;
-    if (now > glitch.next) {
-      triggerGlitch(now, Math.random() * rows, 1 + Math.random() * 5, (Math.random() < 0.5 ? -1 : 1) * (2 + Math.random() * 10));
-      glitch.next = now + 2200 + Math.random() * 4300;
-    }
   }
 
   // ------------------------------------------------------------ cover morphing and field API
@@ -693,17 +827,17 @@ void main() {
     dirty: false,
   };
 
-  // Samples a local cover (<img> or <canvas>) into the glyph grid inside rect (CSS pixels).
+  // Samples a local cover (<img> or <canvas>) into the near glyph grid inside rect (CSS pixels).
   function coverCells(source, rect) {
-    const target = new Uint8Array(cols * rows * 4);
+    const target = new Uint8Array(sceneCols * sceneRows * 4);
     for (let i = 0; i < target.length; i += 4) {
-      target[i] = Math.round(base[i] * 0.22); // the blueprint stays, faintly, around the cover
-      target[i + 1] = base[i + 1];
-      target[i + 2] = Math.round(base[i + 2] * 0.3);
+      target[i] = Math.round(baseNear[i] * 0.22); // the blueprint stays, faintly, around the cover
+      target[i + 1] = baseNear[i + 1];
+      target[i + 2] = Math.round(baseNear[i + 2] * 0.3);
       target[i + 3] = 0;
     }
-    const x0 = Math.round(rect.x / cellW);
-    const y0 = Math.round(rect.y / cellH);
+    const x0 = padX + Math.round(rect.x / cellW);
+    const y0 = padY + Math.round(rect.y / cellH);
     const w = Math.max(1, Math.round(rect.w / cellW));
     const h = Math.max(1, Math.round(rect.h / cellH));
     const sample = document.createElement("canvas");
@@ -730,10 +864,10 @@ void main() {
       for (let x = 0; x < w; x++) {
         const gx = x0 + x;
         const gy = y0 + y;
-        if (gx < 0 || gy < 0 || gx >= cols || gy >= rows) continue;
+        if (gx < 0 || gy < 0 || gx >= sceneCols || gy >= sceneRows) continue;
         const stretched = (lights[y * w + x] - darkest) / range;
         const light = invert ? 1 - stretched : stretched;
-        const i = (gy * cols + gx) * 4;
+        const i = (gy * sceneCols + gx) * 4;
         target[i] = Math.round((0.06 + 0.9 * Math.pow(light, 1.4)) * 255);
         target[i + 1] = 0; // let brightness pick the character from the ramp
         target[i + 2] = 0;
@@ -743,26 +877,26 @@ void main() {
   }
 
   function makeOrder() {
-    const order = new Float32Array(cols * rows);
+    const order = new Float32Array(sceneCols * sceneRows);
     const random = seededRandom(state.seed + 99);
     const bands = [];
-    for (let y = 0; y < rows; y += 1 + Math.floor(random() * 4)) bands.push([y, random()]);
+    for (let y = 0; y < sceneRows; y += 1 + Math.floor(random() * 4)) bands.push([y, random()]);
     let band = 0;
-    for (let y = 0; y < rows; y++) {
+    for (let y = 0; y < sceneRows; y++) {
       while (band + 1 < bands.length && bands[band + 1][0] <= y) band++;
-      for (let x = 0; x < cols; x++) order[y * cols + x] = 0.7 * bands[band][1] + 0.3 * random();
+      for (let x = 0; x < sceneCols; x++) order[y * sceneCols + x] = 0.7 * bands[band][1] + 0.3 * random();
     }
     return order;
   }
 
   function writeMorph() {
-    const cells = scene.cells;
+    const cells = scene.near;
     const p = morph.p;
-    for (let c = 0; c < cols * rows; c++) {
+    for (let c = 0; c < sceneCols * sceneRows; c++) {
       const i = c * 4;
       const t = morph.order ? morph.order[c] : 0;
       const useCover = morph.target && p > t;
-      const from = useCover ? morph.target : base;
+      const from = useCover ? morph.target : baseNear;
       const dim = useCover ? 1 : morph.dim;
       cells[i] = Math.round(from[i] * dim);
       cells[i + 1] = from[i + 1];
@@ -775,7 +909,7 @@ void main() {
     }
     if (gl) {
       gl.bindTexture(gl.TEXTURE_2D, textures.scene);
-      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, cols, rows, gl.RGBA, gl.UNSIGNED_BYTE, cells);
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, sceneCols, sceneRows, gl.RGBA, gl.UNSIGNED_BYTE, cells);
     }
   }
 
@@ -787,8 +921,8 @@ void main() {
     } else {
       const k = clamp01((now - morph.start) / morph.duration);
       morph.p = morph.from + (morph.goal - morph.from) * k;
-      if (Math.random() < 0.35) {
-        triggerGlitch(now, Math.random() * rows, 1 + Math.random() * 4, (Math.random() < 0.5 ? -1 : 1) * (4 + Math.random() * 14));
+      if (Math.random() < 0.3) {
+        triggerGlitch(now, Math.random() * rows, 1 + Math.random() * 4, (Math.random() < 0.5 ? -1 : 1) * (4 + Math.random() * 12));
       }
     }
     writeMorph();
@@ -809,7 +943,7 @@ void main() {
   window.hubField = {
     // Re-forms the field into a loaded cover (<img> or <canvas>) inside rect (CSS pixels).
     showCover(source, rect) {
-      if (!scene || !base) return;
+      if (!scene || !baseNear) return;
       morph.source = source;
       morph.rect = rect;
       morph.target = coverCells(source, rect);
@@ -820,11 +954,10 @@ void main() {
     clear() {
       if (morph.source || morph.p > 0) goTo(0);
     },
-    // What the field shows right now, cell by cell, for tracker.js to watch for motion.
-    sample(now) {
+    // Grid geometry for tracker.js (visitor finger and camera tracking).
+    sample() {
       if (!scene) return null;
-      const reveal = state.motion ? 1 - Math.pow(1 - clamp01((now - revealStart) / 3200), 3) : 1;
-      return { cols, rows, cellW, cellH, cells: scene.cells, live, reveal, glitch: state.motion ? glitch : null };
+      return { cols, rows, cellW, cellH };
     },
     // 1 is the full blueprint; lower values quiet it behind an open window.
     dim(amount) {
@@ -839,23 +972,67 @@ void main() {
 
   // ------------------------------------------------------------ drawing
 
+  function loomOrigin() {
+    const nameEl = document.querySelector(".name");
+    if (nameEl) {
+      const r = nameEl.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0) {
+        return [(r.left + r.width * 0.5) / cellW, (r.top + r.height * 0.5) / cellH];
+      }
+    }
+    return [cols * 0.5, rows * (cols * aspect < rows ? 0.24 : 0.28)];
+  }
+
+  function updateParallax() {
+    if (!state.motion || morph.goal > 0 || morph.p > 0.01) {
+      parallax.x += (0 - parallax.x) * 0.18;
+      parallax.y += (0 - parallax.y) * 0.18;
+      return;
+    }
+    const scrollY = clamp((window.scrollY / Math.max(1, cellH)) * 0.34, -padY * 0.72, padY * 0.72);
+    const targetX = clamp(parallax.dragX, -padX * 0.72, padX * 0.72);
+    const targetY = clamp(scrollY + parallax.dragY, -padY * 0.72, padY * 0.72);
+    parallax.x += (targetX - parallax.x) * 0.14;
+    parallax.y += (targetY - parallax.y) * 0.14;
+  }
+
   function render(now) {
     const moving = state.motion;
     const colors = PALETTES[state.palette];
-    const reveal = moving ? 1 - Math.pow(1 - clamp01((now - revealStart) / 3200), 3) : 1;
+    const elapsed = now - revealStart;
+    const reveal = moving ? 1 - Math.pow(1 - clamp01(elapsed / REVEAL_MS), 3) : 1;
     const strength = moving ? clamp01(1 - (now - pointer.last - 700) / 800) : 0;
-    const scan = moving ? (((now - timeZero) / 9000) % 1) * (cols + 40) - 20 : -1000;
+
+    // One looming pulse expands outward from behind the name on arrival.
+    let loomX = cols * 0.5;
+    let loomY = rows * 0.26;
+    let loomR = 0;
+    let loomStrength = 0;
+    if (moving && elapsed >= 0 && elapsed < REVEAL_MS) {
+      [loomX, loomY] = loomOrigin();
+      const p = clamp01(elapsed / REVEAL_MS);
+      const maxR = Math.hypot(cols * aspect, rows) * 0.85;
+      loomR = p * maxR;
+      loomStrength = Math.sin(p * Math.PI) * (1 - p * 0.3);
+    }
+
+    const farDim = morph.p > 0 ? Math.max(0.18, 1 - morph.p * 0.82) * morph.dim : morph.dim;
 
     gl.viewport(0, 0, canvas.width, canvas.height);
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, textures.scene);
     gl.activeTexture(gl.TEXTURE1);
-    gl.bindTexture(gl.TEXTURE_2D, textures.live);
-    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, cols, rows, gl.RGBA, gl.UNSIGNED_BYTE, live);
+    gl.bindTexture(gl.TEXTURE_2D, textures.far);
     gl.activeTexture(gl.TEXTURE2);
+    gl.bindTexture(gl.TEXTURE_2D, textures.live);
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, sceneCols, sceneRows, gl.RGBA, gl.UNSIGNED_BYTE, live);
+    gl.activeTexture(gl.TEXTURE3);
     gl.bindTexture(gl.TEXTURE_2D, textures.atlas);
 
     gl.uniform2f(uniforms.uGrid, cols, rows);
+    gl.uniform2f(uniforms.uSceneGrid, sceneCols, sceneRows);
+    gl.uniform2f(uniforms.uPad, padX, padY);
+    gl.uniform2f(uniforms.uParallax, moving ? parallax.x : 0, moving ? parallax.y : 0);
     gl.uniform1f(uniforms.uTime, moving ? (now - timeZero) / 1000 : 0);
     gl.uniform1f(uniforms.uReveal, reveal);
     gl.uniform1f(uniforms.uDots, state.mode === "dots" ? 1 : 0);
@@ -865,7 +1042,8 @@ void main() {
     gl.uniform3f(uniforms.uAccent, colors.accent[0] / 255, colors.accent[1] / 255, colors.accent[2] / 255);
     gl.uniform3f(uniforms.uPointer, pointer.x, pointer.y, strength);
     gl.uniform4f(uniforms.uGlitch, glitch.y, glitch.h, glitch.shift, moving ? glitch.amount : 0);
-    gl.uniform1f(uniforms.uScan, scan);
+    gl.uniform4f(uniforms.uLoom, loomX, loomY, loomR, loomStrength);
+    gl.uniform1f(uniforms.uFarDim, farDim);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
 
@@ -886,10 +1064,12 @@ void main() {
     const ch = h / rows;
     for (let y = 0; y < rows; y++) {
       for (let x = 0; x < cols; x++) {
-        const i = (y * cols + x) * 4;
-        const v = scene.cells[i] / 255;
+        const i = ((y + padY) * sceneCols + (x + padX)) * 4;
+        const vn = scene.near[i] / 255;
+        const vf = scene.far[i] / 255;
+        const v = Math.max(vn, vf);
         if (v < 0.05) continue;
-        const code = scene.cells[i + 1];
+        const code = vn >= vf ? scene.near[i + 1] : scene.far[i + 1];
         ctx.globalAlpha = Math.min(1, v * 1.15);
         ctx.fillText(code ? GLYPHS[code - 1] : RAMP[Math.round(v * (RAMP.length - 1))], x * cw, y * ch);
       }
@@ -913,7 +1093,8 @@ void main() {
     if (now - lastFrame < 32) return; // about 30 frames a second is plenty
     const dt = Math.min(0.1, (now - lastFrame) / 1000);
     lastFrame = now;
-    updateLive(dt, now, now - revealStart > 2600);
+    updateParallax();
+    updateLive(dt, now, now - revealStart >= REVEAL_MS);
     stepMorph(now);
     render(now);
   }
@@ -932,7 +1113,7 @@ void main() {
   function applyMotion() {
     body.classList.toggle("still", !state.motion);
     if (state.motion) {
-      revealStart = Math.min(revealStart, performance.now() - 4000); // don't replay the plot-in
+      revealStart = Math.min(revealStart, performance.now() - REVEAL_MS - 100); // don't replay arrival
       start();
     } else {
       stop();
@@ -977,35 +1158,20 @@ void main() {
 
   function setupInput() {
     const track = (event) => {
-      pointer.x = (event.clientX / Math.max(1, window.innerWidth || canvas.clientWidth)) * cols;
-      pointer.y = (event.clientY / Math.max(1, window.innerHeight || canvas.clientHeight)) * rows;
+      const w = Math.max(1, window.innerWidth || canvas.clientWidth);
+      const h = Math.max(1, window.innerHeight || canvas.clientHeight);
+      pointer.x = (event.clientX / w) * cols;
+      pointer.y = (event.clientY / h) * rows;
       pointer.last = performance.now();
+      // Pointer position / drag drives subtle horizontal & vertical depth parallax.
+      const nx = (event.clientX / w - 0.5) * 2;
+      const ny = (event.clientY / h - 0.5) * 2;
+      parallax.dragX = nx * padX * 0.55;
+      parallax.dragY = ny * padY * 0.35;
     };
     window.addEventListener("pointermove", track, { passive: true });
-    window.addEventListener(
-      "pointerdown",
-      (event) => {
-        track(event);
-        const target = event.target;
-        if (!state.motion || !scene || (target instanceof Element && target.closest("a, button, iframe"))) return;
-        triggerGlitch(performance.now(), pointer.y - 2, 4, (Math.random() < 0.5 ? -1 : 1) * 8);
-        for (let k = 0; k < 4; k++) spawnPulse();
-      },
-      { passive: true }
-    );
-    let lastScroll = window.scrollY;
-    window.addEventListener(
-      "scroll",
-      () => {
-        const delta = window.scrollY - lastScroll;
-        lastScroll = window.scrollY;
-        const now = performance.now();
-        if (state.motion && Math.abs(delta) > 40 && now > glitch.until + 400) {
-          triggerGlitch(now, Math.random() * rows, 1 + Math.random() * 3, Math.sign(delta) * Math.min(12, Math.abs(delta) / 12));
-        }
-      },
-      { passive: true }
-    );
+    window.addEventListener("pointerdown", track, { passive: true });
+
     let resizeTimer = 0;
     window.addEventListener("resize", () => {
       clearTimeout(resizeTimer);
@@ -1061,6 +1227,7 @@ void main() {
     setupControls();
     setupInput();
     revealStart = performance.now();
+    scheduleNextEvent(revealStart + REVEAL_MS);
     if (gl && state.motion) start();
     else renderStill();
   } catch (error) {

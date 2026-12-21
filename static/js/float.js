@@ -1,11 +1,11 @@
 /*
-  float.js: scatters the links and drawings at random spots and lets them drift.
+  float.js: parks the line drawings in the margins off the column and lets them drift.
 
-  - Every visit gets a new random layout.
-  - Tiles drift slowly, bounce off the edges, and stop while a finger or mouse
-    is on them, so they're easy to tap.
+  - On wide screens, drawings drift in the left and right margins outside the column.
+  - On phones, drawings park in the open bands above the name and below the cards,
+    never crossing over text.
+  - Tiles stop under a finger or mouse so they are easy to tap.
   - With reduced motion (or the motion button off) they stay put.
-  - Without JavaScript the links just sit in a row at the top of the page.
 */
 (() => {
   "use strict";
@@ -30,17 +30,24 @@
 
   const leadsSomewhere = (el) => Boolean(el.dataset.k) && unscramble(el.dataset.k).startsWith("https://");
 
-  // On small screens, show fewer drawings so the links stay easy to find.
+  // Keep up to 4 drawings, always keeping any drawing that carries a link or is spires.
   const drawings = [...box.querySelectorAll(".floater-image")];
   const keep = window.innerWidth < 600 ? 4 : drawings.length;
   drawings
-    .filter((el) => !leadsSomewhere(el))
+    .filter((el) => !leadsSomewhere(el) && !el.classList.contains("floater-spires"))
     .sort(() => Math.random() - 0.5)
-    .slice(Math.max(0, keep - drawings.filter(leadsSomewhere).length))
+    .slice(Math.max(0, keep - drawings.filter((el) => leadsSomewhere(el) || el.classList.contains("floater-spires")).length))
     .forEach((el) => el.remove());
 
   box.classList.add("is-floating");
-  const items = [...box.querySelectorAll(".floater")].map((el) => ({
+
+  // Put the linked drawing (or spires) first so it sits in the top band on phones.
+  const ordered = [...box.querySelectorAll(".floater")].sort((a, b) => {
+    const score = (el) => (leadsSomewhere(el) ? 2 : el.classList.contains("floater-spires") ? 1 : 0);
+    return score(b) - score(a);
+  });
+
+  const items = ordered.map((el) => ({
     el,
     x: 0,
     y: 0,
@@ -48,53 +55,111 @@
     vy: 0,
     w: 0,
     h: 0,
+    zone: { x0: 4, y0: 4, x1: 100, y1: 100 },
     phase: Math.random() * Math.PI * 2,
     held: false,
     releaseTimer: 0,
   }));
 
   const moving = () => !body.classList.contains("still") && !reducedMotion.matches;
-  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const clamp = (v, lo, hi) => (hi < lo ? lo : Math.max(lo, Math.min(hi, v)));
   const overlaps = (a, b) => !(a.x + a.w < b.x || b.x + b.w < a.x || a.y + a.h < b.y || b.y + b.h < a.y);
 
-  // Picks a random spot for each tile, trying not to land on another tile or on the name.
-  function place() {
+  function computeZones() {
     const w = window.innerWidth;
     const h = window.innerHeight;
-    const blocked = [];
     const center = document.querySelector(".column") || document.querySelector(".plate");
-    if (center) {
-      const r = center.getBoundingClientRect();
-      if (r.bottom > 0 && r.top < h && w > 540) blocked.push({ x: r.left, y: r.top, w: r.width, h: r.height });
+    const colRect = center ? center.getBoundingClientRect() : null;
+    const leftSpace = colRect ? colRect.left : 0;
+    const rightSpace = colRect ? w - colRect.right : 0;
+    const wide = Boolean(colRect && leftSpace >= 116 && rightSpace >= 116);
+
+    box.classList.toggle("is-narrow", !wide);
+
+    if (wide) {
+      return {
+        wide: true,
+        zones: [
+          { x0: 12, x1: colRect.left - 18, y0: 12, y1: h - 18 },
+          { x0: colRect.right + 18, x1: w - 12, y0: 12, y1: h - 82 },
+        ],
+      };
     }
-    items.forEach((item) => {
+
+    // Narrow screens: park in document coordinates above the name (flanking the lens)
+    // and in the open band below the cards, never over text.
+    const sy = window.scrollY;
+    const lens = document.querySelector(".lens");
+    const nameEl = document.querySelector(".name");
+    const footer = document.querySelector(".footer");
+    const lensR = lens ? lens.getBoundingClientRect() : null;
+    const nameR = nameEl ? nameEl.getBoundingClientRect() : null;
+    const colBottom = colRect ? colRect.bottom + sy : h * 0.7;
+    const nameTop = nameR ? nameR.top + sy : 156;
+    const lensLeft = lensR ? lensR.left : w * 0.35;
+    const lensRight = lensR ? lensR.right : w * 0.65;
+    const footerTop = footer ? footer.getBoundingClientRect().top + sy : colBottom + 90;
+    const bandTop = Math.max(colBottom + 8, footerTop - 86);
+    const bandBottom = Math.max(bandTop + 76, footerTop - 6);
+
+    return {
+      wide: false,
+      zones: [
+        { x0: 10, x1: Math.max(82, lensLeft - 10), y0: 12, y1: Math.max(92, nameTop - 10) },
+        { x0: Math.min(w - 82, lensRight + 10), x1: w - 10, y0: 12, y1: Math.max(92, nameTop - 10) },
+        { x0: 14, x1: Math.floor(w * 0.48), y0: bandTop, y1: bandBottom },
+        { x0: Math.ceil(w * 0.52), x1: w - 14, y0: bandTop, y1: bandBottom },
+      ],
+    };
+  }
+
+  function place() {
+    const { wide, zones } = computeZones();
+    const placed = [];
+
+    items.forEach((item, index) => {
       const rect = item.el.getBoundingClientRect();
-      item.w = rect.width;
-      item.h = rect.height;
-      let spot = null;
-      for (let tries = 0; tries < 80; tries++) {
-        spot = {
-          x: 6 + Math.random() * Math.max(1, w - item.w - 12),
-          y: 6 + Math.random() * Math.max(1, h - item.h - 12),
-          w: item.w,
-          h: item.h,
-        };
-        if (!blocked.some((other) => overlaps(spot, other))) break;
+      item.w = Math.max(44, rect.width || 66);
+      item.h = Math.max(44, rect.height || 66);
+      const z = zones[index % zones.length];
+      item.zone = z;
+
+      const maxX = Math.max(z.x0, z.x1 - item.w);
+      const maxY = Math.max(z.y0, z.y1 - item.h);
+
+      let spot = { x: (z.x0 + maxX) / 2, y: (z.y0 + maxY) / 2, w: item.w, h: item.h };
+      if (wide) {
+        for (let tries = 0; tries < 60; tries++) {
+          const candidate = {
+            x: z.x0 + Math.random() * Math.max(1, maxX - z.x0),
+            y: z.y0 + Math.random() * Math.max(1, maxY - z.y0),
+            w: item.w,
+            h: item.h,
+          };
+          if (!placed.some((other) => overlaps(candidate, other))) {
+            spot = candidate;
+            break;
+          }
+        }
       }
-      item.x = spot.x;
-      item.y = spot.y;
-      const speed = 5 + Math.random() * 9; // pixels per second: a slow drift
+
+      item.x = clamp(spot.x, z.x0, maxX);
+      item.y = clamp(spot.y, z.y0, maxY);
+      const speed = wide ? 4 + Math.random() * 6 : 1.5 + Math.random() * 2;
       const angle = Math.random() * Math.PI * 2;
       item.vx = Math.cos(angle) * speed;
       item.vy = Math.sin(angle) * speed;
-      blocked.push(spot);
+      placed.push({ x: item.x, y: item.y, w: item.w, h: item.h });
     });
   }
 
   function draw(item, seconds) {
-    const bob = moving() ? Math.sin(seconds * 0.8 + item.phase) * 4 : 0;
-    const tilt = moving() ? Math.sin(seconds * 0.35 + item.phase) * 3 : 0;
-    item.el.style.transform = `translate3d(${item.x.toFixed(1)}px, ${(item.y + bob).toFixed(1)}px, 0) rotate(${tilt.toFixed(2)}deg)`;
+    const bob = moving() ? Math.sin(seconds * 0.65 + item.phase) * 3 : 0;
+    const tilt = moving() ? Math.sin(seconds * 0.3 + item.phase) * 2.2 : 0;
+    const minY = item.zone.y0;
+    const maxY = Math.max(minY, item.zone.y1 - item.h);
+    const py = clamp(item.y + bob, minY, maxY);
+    item.el.style.transform = `translate3d(${item.x.toFixed(1)}px, ${py.toFixed(1)}px, 0) rotate(${tilt.toFixed(2)}deg)`;
   }
 
   let rafId = 0;
@@ -104,19 +169,20 @@
     if (now - last < 32) return; // about 30 frames a second
     const dt = Math.min(0.1, (now - last) / 1000);
     last = now;
-    const w = window.innerWidth;
-    const h = window.innerHeight;
     items.forEach((item) => {
       if (!item.held) {
+        const z = item.zone;
+        const maxX = Math.max(z.x0, z.x1 - item.w);
+        const maxY = Math.max(z.y0, z.y1 - item.h);
         item.x += item.vx * dt;
         item.y += item.vy * dt;
-        if (item.x < 4 || item.x > w - item.w - 4) {
+        if (item.x <= z.x0 || item.x >= maxX) {
           item.vx *= -1;
-          item.x = clamp(item.x, 4, Math.max(4, w - item.w - 4));
+          item.x = clamp(item.x, z.x0, maxX);
         }
-        if (item.y < 4 || item.y > h - item.h - 4) {
+        if (item.y <= z.y0 || item.y >= maxY) {
           item.vy *= -1;
-          item.y = clamp(item.y, 4, Math.max(4, h - item.h - 4));
+          item.y = clamp(item.y, z.y0, maxY);
         }
       }
       draw(item, now / 1000);
@@ -179,19 +245,17 @@
   }).observe(body, { attributes: true, attributeFilter: ["class"] });
 
   let resizeTimer = 0;
-  window.addEventListener("resize", () => {
+  const relayout = () => {
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(() => {
-      const w = window.innerWidth;
-      const h = window.innerHeight;
-      items.forEach((item) => {
-        const rect = item.el.getBoundingClientRect();
-        item.w = rect.width;
-        item.h = rect.height;
-        item.x = clamp(item.x, 4, Math.max(4, w - item.w - 4));
-        item.y = clamp(item.y, 4, Math.max(4, h - item.h - 4));
-        draw(item, performance.now() / 1000);
-      });
+      place();
+      items.forEach((item) => draw(item, performance.now() / 1000));
     }, 150);
-  });
+  };
+  window.addEventListener("resize", relayout);
+
+  const column = document.querySelector(".column");
+  if (column && typeof ResizeObserver !== "undefined") {
+    new ResizeObserver(relayout).observe(column);
+  }
 })();

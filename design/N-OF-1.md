@@ -96,6 +96,28 @@ Only `Wes A.`, `@wsandrsn` (both from Wesley), what the feeds provide (titles, a
 4. Which cards, and in what order, below Spotify: Reading then Building, as shown?
 5. The live repo list is empty today (`data/github.json`), so the repos window shows test fixtures. Is that expected, or should a repo be public first?
 
+## Why each visual is there
+
+Phase 6 audited every visual element on the page, removed decorative clutter, and tied each remaining visual and motion choice to perception and attention research:
+
+| Visual or behavior | What changed in Phase 6 | Research basis |
+|---|---|---|
+| Removed `.lnk` floating link tiles, parked drawings off the column, hid zero blueprint labels (`LV.0`, `PG.0`), capped tracker to 3 visitor-only boxes with no ID/xy labels on phones, replaced eye glyph with aperture lens | Cut redundant icons, stopped page-driven motion from spawning boxes over text, parked drawings in side margins on desktop and in the bands above the name and below the cards on phones, hid empty counters, removed all eye motifs | Feature congestion and visual clutter degrade target saliency and slow visual search (Rosenholtz, Li & Nakano 2007, *Journal of Vision*) |
+| Overscanned two-layer ASCII field with rings and axes running off all four edges, two-layer motion parallax on scroll and drag, small name against the field | Split the field into far (0.35x) and near (1.0x) depth layers extending past every viewport edge so the diagram reads as larger than the screen, with `Wes A.` scaled down to 18 px against it | Awe is elicited by perceived vastness paired with a need for accommodation (Keltner & Haidt 2003, *Cognition and Emotion*) |
+| 3-level self-similar fractal spires and fractal circuit traces | Replaced random thorns and single-step traces with 3-level recursive branching (`depth = 0, 1, 2`, scale ratio 0.56 to 0.58) so structures repeat across scales | Visual preference and physiological fluency peak for mid-complexity fractals around box-counting dimension D = 1.3 to 1.5 (Spehar et al. 2003, *Computers & Graphics*; Taylor & Spehar 2016) |
+| Arrival looming pulse from behind the name, then at most one sudden event every 6 to 10 seconds | Removed 9 Hz cell flicker and constant popping dust; added a single expanding wavefront behind `Wes A.` on arrival, followed by one sparse event (trace pulse, tip spark, or brief tear) every 6 to 10 s | Abrupt onsets and expanding (looming) motion capture involuntary attention, whereas constant noise or receding motion does not (Yantis & Jonides 1984, *JEP:HPP*; Franconeri & Simons 2003, *Perception & Psychophysics*) |
+| Blueprint assembly out of noise (~1.5 s on arrival) and book cover glyph morph | On load, scattered ASCII noise coalesces cell-by-cell into the recognizable blueprint within 1.5 s; opening a book still morphs the field into its cover | Aesthetic liking rises when a hidden or indeterminate pattern resolves into a recognizable form, the "aesthetic aha" (Muth & Carbon 2013, *Acta Psychologica*) |
+| Single-playlist Listening card showing the playlist's own name and cover art, playing only on tap | When `data/spotify.json` has one playlist, the Listening card displays its real title and local cover art directly instead of a generic folder label, and loads the Spotify player only after a tap | Partial, specific information creates an information gap that motivates exploratory action (Loewenstein 1994, *Psychological Bulletin*) |
+
+### Measured box-counting fractal dimension (D)
+
+Captured from the settled WebGL `#art` canvas (foreground UI hidden, `devicePixelRatio = 2`, grayscale luminance threshold 32/255, dyadic box sizes 2, 4, 8, 16, 32, 64, 128 px, least-squares slope of `log N(eps)` vs `log(1/eps)`):
+
+- **390 x 844 (iPhone):** `D = 1.340`
+- **1280 x 800 (desktop):** `D = 1.340`
+
+Both fall within the Spehar et al. (2003) / Taylor & Spehar (2016) mid-complexity peak of `D = 1.3 to 1.5`.
+
 ## Constraints carried forward
 
 - Python and Jinja2, plain JavaScript and CSS, no npm, bundler or framework.

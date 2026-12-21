@@ -74,6 +74,7 @@ html {
 }
 
 body {
+  position: relative;
   margin: 0;
   min-height: 100vh;
   min-height: 100dvh;
@@ -273,10 +274,10 @@ button {
 .name {
   margin: 18px 0 2px;
   font-family: var(--font);
-  font-size: 24px;
+  font-size: 18px;
   line-height: 1.2;
   font-weight: 400;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.14em;
   text-align: center;
 }
 
@@ -365,6 +366,49 @@ a.card {
   display: block;
   width: 48px;
   height: 48px;
+}
+
+.card-cover {
+  display: block;
+  width: 48px;
+  height: 48px;
+  object-fit: cover;
+  border: 1px solid var(--rule);
+}
+
+.listen-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 48px;
+}
+
+.listen-row.is-interactive {
+  cursor: pointer;
+}
+
+.listen-single .card-title {
+  text-decoration: none;
+}
+
+.listen-play {
+  flex: none;
+  min-width: 44px;
+  min-height: 44px;
+  margin-top: 0;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--rule);
+  color: var(--fg);
+  font-size: 12px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .listen-play:hover {
+    background: var(--fg);
+    color: var(--bg);
+  }
 }
 
 .card-text {
@@ -534,9 +578,8 @@ a.card {
   margin: 0.85rem 0;
 }
 
-/* ---------- floating links and drawings ---------- */
+/* ---------- floating drawings ---------- */
 
-/* Without JavaScript, the floating links sit quietly at the top of the page. */
 .floaters {
   position: relative;
   z-index: 2;
@@ -554,14 +597,20 @@ a.card {
   display: none;
 }
 
-/* float.js adds .is-floating and moves every tile around behind and around the column. */
+/* float.js adds .is-floating and parks drawings in the margins off the column. */
 .floaters.is-floating {
   position: fixed;
   inset: 0;
-  z-index: 1;
+  z-index: 2;
   display: block;
   padding: 0;
   pointer-events: none;
+}
+
+/* On narrow screens, pin to document coordinates so drawings stay in the bands above the name and below the cards. */
+.floaters.is-floating.is-narrow {
+  position: absolute;
+  inset: 0;
 }
 
 .floaters.is-floating .floater {
@@ -576,42 +625,10 @@ a.card {
   display: block;
 }
 
-.floater-link {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.3rem;
-  min-width: 56px;
-  min-height: 56px;
-  padding: 0.5rem 0.6rem;
-  text-decoration: none;
-  opacity: 0.78;
-  background: radial-gradient(closest-side, var(--bg) 30%, transparent);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .floater-link:hover {
-    opacity: 1;
-    background: radial-gradient(closest-side, var(--bg) 35%, transparent);
-    color: var(--accent);
-  }
-}
-
-.floater-icon svg {
-  display: block;
-  width: 32px;
-  height: 32px;
-  filter: drop-shadow(0 0 6px var(--bg));
-}
-
-.floater-label {
-  font-size: 0.68rem;
-  letter-spacing: 0.08em;
-  text-shadow: 0 0 6px var(--bg), 0 0 2px var(--bg);
-}
-
 .floater-image {
   width: 88px;
+  min-width: 44px;
+  min-height: 44px;
   opacity: 0.65;
   filter: drop-shadow(0 0 8px var(--bg));
 }
@@ -628,9 +645,12 @@ a.card {
 .floater-nodes { width: 66px; }
 
 @media (max-width: 600px) {
-  .floater-link { opacity: 0.55; }
-  .floater-image { width: 66px; opacity: 0.5; }
-  .floater-plate { width: 78px; }
+  .floater-image { width: 62px; opacity: 0.55; }
+  .floater-plate { width: 72px; }
+  .floater-spires { width: 66px; }
+  .footer {
+    padding-top: 96px;
+  }
 }
 
 /* ---------- the shelf (static/js/shelf/) ---------- */
