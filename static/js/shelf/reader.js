@@ -63,13 +63,21 @@ function fill(book) {
 }
 
 function coverRect(source) {
-  // Measure from layout offsets, not getBoundingClientRect(), because `page` may be mid-flight under a transform.
+  // Walk offsetParent up to `dialog` instead of calling getBoundingClientRect() on `slotEl`,
+  // because `page` may be mid-flight under a transform, and subtract `page` scroll so a
+  // scrolled short viewport keeps the cover aligned with its slot.
   const dialogRect = dialog.getBoundingClientRect();
   const slotW = slotEl.clientWidth;
   const slotH = slotEl.clientHeight;
   if (!slotW || !slotH) return null;
-  const slotX = dialogRect.left + page.offsetLeft + slotEl.offsetLeft;
-  const slotY = dialogRect.top + page.offsetTop + slotEl.offsetTop;
+  let ox = 0;
+  let oy = 0;
+  for (let el = slotEl; el && el !== dialog; el = el.offsetParent) {
+    ox += el.offsetLeft;
+    oy += el.offsetTop;
+  }
+  const slotX = dialogRect.left + ox - page.scrollLeft;
+  const slotY = dialogRect.top + oy - page.scrollTop;
   const ratio = (source.naturalWidth || source.width) / Math.max(1, source.naturalHeight || source.height);
   const w = Math.min(slotW, slotH * ratio);
   const h = w / ratio;
@@ -227,6 +235,15 @@ export function mountReader(el, list, { onStep, onClose }) {
     if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) step(dx < 0 ? 1 : -1);
   });
   page.addEventListener("pointercancel", () => (startX = null));
+  page.addEventListener(
+    "scroll",
+    () => {
+      if (!dialog.open || !currentSource || busy) return;
+      const rect = coverRect(currentSource);
+      if (rect) window.hubField?.showCover(currentSource, rect);
+    },
+    { passive: true }
+  );
 }
 
 export { showInHand };
