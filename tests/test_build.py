@@ -41,7 +41,7 @@ def test_extra_link_rides_on_one_drawing(monkeypatch, tmp_path):
     out = build.build(data_dir=tmp_path / "no-data", out_dir=tmp_path / "dist")
     page = (out / "index.html").read_text(encoding="utf-8")
     assert "example.com" not in page  # never readable as plain text
-    match = re.search(r'floater-dusk" data-k="([^"]+)"', page)
+    match = re.search(r'floater-' + build.EXTRA_IMAGE + r'" data-k="([^"]+)"', page)
     assert match
     assert unscramble(match.group(1), (7 * 7 + 13) & 0xFF) == "https://example.com/hidden"
 

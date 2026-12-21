@@ -3,8 +3,8 @@
 
   How it works:
   1. The window is split into a grid of character cells, like a terminal.
-  2. A scene is drawn once into that grid: blueprint geometry, circuit traces,
-     spires and a sunburst. Each cell stores four numbers: how bright it is,
+  2. A scene is drawn once into that grid: blueprint geometry, circuit traces
+     and spires. Each cell stores four numbers: how bright it is,
      which exact character it wants (if any), which layer it belongs to, and
      when it appears, so the drawing plots itself in when the page loads.
   3. Every frame, a small WebGL program (a "shader") turns each cell into a
@@ -167,29 +167,6 @@
       }
     }
 
-    // A curl that winds outward from its center, like ink filigree.
-    function spiral(x0, y0, size, turns, dir, value, r0, r1) {
-      const steps = Math.ceil(turns * 48);
-      let prev = null;
-      let lastKey = "";
-      for (let s = 0; s <= steps; s++) {
-        const t = s / steps;
-        const a = dir * t * turns * Math.PI * 2;
-        const r = size * Math.pow(t, 1.3);
-        const x = x0 + (Math.cos(a) * r) / aspect;
-        const y = y0 + Math.sin(a) * r;
-        if (prev) {
-          const key = Math.round(x) + "," + Math.round(y);
-          if (key !== lastKey) {
-            plot(x, y, value, slopeChar((x - prev[0]) * aspect, y - prev[1]), 5, r0 + (r1 - r0) * t);
-            lastKey = key;
-          }
-        }
-        prev = [x, y];
-      }
-      plot(x0, y0, value, "o", 5, r0);
-    }
-
     function label(x, y, text, value, reveal) {
       [...text.toUpperCase()].forEach((ch, k) => {
         if (ch !== " " && ch in GLYPH_INDEX) plot(x + k, y, value, ch, 6, reveal);
@@ -254,8 +231,6 @@
     label(cx + side + 2, top, "LV." + numbers.repos, 0.55, 0.5);
     label(cx + side + 2, cy, "PG." + numbers.pagesYear, 0.55, 0.5);
     if (cx - side - 9 >= 0) label(cx - side - 9, cy - 2, "PLANE", 0.5, 0.55);
-    spiral(cx + side + 6, cy + R * 0.9, R * 0.35, 1.6, 1, 0.6, 0.4, 0.7);
-    spiral(cx - side - 6, cy - R * 0.9, R * 0.3, 1.4, -1, 0.6, 0.4, 0.7);
 
     // 2. A circuit: a spine with a crossbar near the top, and traces branching off it.
     const c = 0.92;
@@ -325,27 +300,9 @@
       ring(between(zoneStart, zoneEnd), ground - between(1, H * 0.12), between(1.5, 3.5), 0.5, 3, 0.45, 0.7, between(0, Math.PI * 2), Math.PI * between(0.8, 1.4));
     }
 
-    // 4. A sunburst at the bottom right.
-    const sunX = W * (portrait ? 0.72 : 0.74);
-    const sunY = H * (portrait ? 0.82 : 0.8);
-    ring(sunX, sunY, 1.2, 0.9, 4, 0.5, 0.6);
-    plot(sunX, sunY, 0.95, "@", 4, 0.5);
-    const rays = portrait ? 14 : 22;
-    for (let k = 0; k < rays; k++) {
-      const a = (k / rays) * Math.PI * 2 + between(-0.08, 0.08);
-      const len = between(2.5, portrait ? 6 : 8);
-      const x0 = sunX + (Math.cos(a) * 2.2) / aspect;
-      const y0 = sunY + Math.sin(a) * 2.2;
-      const x1 = sunX + (Math.cos(a) * len) / aspect;
-      const y1 = sunY + Math.sin(a) * len;
-      line(x0, y0, x1, y1, 0.85, 4, 0.55, 0.85);
-      if (rand() < 0.4) plot(x1, y1, 0.9, "·", 4, 0.88);
-    }
-    if (!portrait) spiral(W * 0.62, H * 0.93, R * 0.25, 1.3, 1, 0.55, 0.5, 0.75);
-
-    // 5. A soft field of texture under the lines: a halo around the blueprint,
-    // haze rising off the ground, and a glow around the sun. The shader makes it
-    // drift and shimmer, which gives the dense, living ASCII grain.
+    // 4. A soft field of texture under the lines: a halo around the blueprint
+    // and haze rising off the ground. The shader makes it drift and shimmer,
+    // which gives the dense, living ASCII grain.
     for (let y = 0; y < H; y++) {
       for (let x = 0; x < W; x++) {
         const hx = (x - cx) * aspect;
@@ -353,10 +310,7 @@
         const d = Math.sqrt(hx * hx + hy * hy);
         const halo = Math.exp(-Math.pow((d - R * 1.75) / (R * 0.32), 2)) * 0.55;
         const haze = Math.pow(clamp01((y - H * 0.68) / (H * 0.32)), 1.6) * 0.5;
-        const sx = (x - sunX) * aspect;
-        const sy = y - sunY;
-        const glow = Math.exp(-(sx * sx + sy * sy) / 30) * 0.75;
-        cells[(y * W + x) * 4 + 2] = Math.round(clamp01(Math.max(halo, haze, glow)) * 255);
+        cells[(y * W + x) * 4 + 2] = Math.round(clamp01(Math.max(halo, haze)) * 255);
       }
     }
 

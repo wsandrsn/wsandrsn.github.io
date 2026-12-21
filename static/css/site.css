@@ -625,16 +625,12 @@ a.card {
 .floater-circuit { width: 76px; }
 .floater-plate { width: 98px; }
 .floater-spires { width: 82px; }
-.floater-dusk { width: 90px; }
-.floater-eye { width: 86px; }
-.floater-curl { width: 74px; }
 .floater-nodes { width: 66px; }
 
 @media (max-width: 600px) {
   .floater-link { opacity: 0.55; }
   .floater-image { width: 66px; opacity: 0.5; }
   .floater-plate { width: 78px; }
-  .floater-dusk { width: 72px; }
 }
 
 /* ---------- the shelf (static/js/shelf/) ---------- */

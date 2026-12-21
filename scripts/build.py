@@ -46,7 +46,7 @@ LINK_ICONS = {"github": "code", "goodreads": "book", "spotify": "wave"}
 LINK_GLYPHS = {"github": "glyph-code", "goodreads": "glyph-book", "spotify": "glyph-tape"}
 LINK_NAMES = {"github": "GitHub", "goodreads": "Goodreads", "spotify": "Spotify"}
 LINK_FILES = {"github": "github.lnk", "goodreads": "goodreads.lnk", "spotify": "spotify.lnk"}
-EXTRA_IMAGE = "dusk"  # the drawing that can carry the optional extra link
+EXTRA_IMAGE = "spires"  # the drawing that can carry the optional extra link
 
 
 def load_icon(name: str) -> str:
