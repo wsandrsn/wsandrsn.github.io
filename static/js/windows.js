@@ -49,6 +49,11 @@
   function closeNow(dialog) {
     if (!dialog || !dialog.open) return;
     dialog.close();
+    // Unload any embedded Spotify players so audio stops when the window closes.
+    dialog.querySelectorAll(".spotify-frame").forEach((frame) => frame.remove());
+    dialog.querySelectorAll(".play").forEach((button) => {
+      button.hidden = false;
+    });
     dialog.getAnimations().forEach((a) => a.cancel());
     dialog.classList.remove("max", "min");
     const maxBtn = dialog.querySelector('[data-win="max"]');
