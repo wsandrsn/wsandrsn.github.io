@@ -121,8 +121,8 @@ export function sizeBook(book, source) {
 
   const stageW = stageEl.clientWidth || 320;
   const stageH = stageEl.clientHeight || 300;
-  const maxW = clamp(stageW - 68, 136, 224);
-  const maxH = clamp(stageH - 44, 196, 326);
+  const maxW = clamp(stageW - 68, 96, 224);
+  const maxH = clamp(stageH - 36, 120, 326);
 
   let h = maxH;
   let w = h * ratio;
