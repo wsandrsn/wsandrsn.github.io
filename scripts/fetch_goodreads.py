@@ -70,11 +70,12 @@ def search_title(title: str) -> str:
 def same_title(first: str, second: str) -> bool:
     """'Thus Spoke Zarathustra' matches 'thus spoke zarathustra!' but not 'Dune Messiah' for 'Dune'.
 
-    Only letters and digits count, so case, punctuation and spacing don't matter.
+    Only letters and digits count, so case, punctuation and spacing don't matter, and "&" reads as "and".
     """
 
     def letters(text: str) -> str:
-        return "".join(char for char in text.lower() if char.isalnum())
+        spelled_out = text.lower().replace("&", "and")  # Open Library writes "&" as "and" in some titles
+        return "".join(char for char in spelled_out if char.isalnum())
 
     return letters(first) == letters(second)
 

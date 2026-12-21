@@ -121,6 +121,7 @@ def test_search_skips_results_without_a_cover(monkeypatch):
 def test_same_title():
     assert fetch_goodreads.same_title("Thus Spoke Zarathustra", "thus spoke  zarathustra!")
     assert not fetch_goodreads.same_title("Dune Messiah", "Dune")
+    assert fetch_goodreads.same_title("How to Win Friends & Influence People", "How to Win Friends and Influence People")
 
 
 def test_lookups_are_capped_and_hidden_books_dropped(tmp_path, monkeypatch):
