@@ -341,17 +341,18 @@
 
   // ------------------------------------------------------------ routes
 
+  let shelfScroll = null;
+
   // Every view has its own address, so the phone's back gesture closes it.
   function route() {
     const hash = window.location.hash.slice(1);
     const room = $(".room");
     const win = $(".window");
+    const rows = $(".room-rows");
+    if (!room.hidden) shelfScroll = rows.scrollTop; // remember where the visitor was before a book opens
     room.hidden = !(direction === "a" && hash === "shelf");
     if (!room.hidden && !room.dataset.ready) buildRoom();
-    if (!room.hidden) {
-      const rows = $(".room-rows");
-      rows.scrollTop = rows.scrollHeight; // newest at the bottom, in view
-    }
+    if (!room.hidden) rows.scrollTop = shelfScroll ?? rows.scrollHeight; // first visit: newest at the bottom, in view
     win.hidden = hash !== "repos";
     win.classList.remove("min");
     if (hash.startsWith("book/")) openBook(hash.slice(5));
