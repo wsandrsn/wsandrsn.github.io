@@ -818,8 +818,8 @@ void main() {
   function stepMorph(now) {
     if (morph.p === morph.goal && !morph.dirty) return;
     morph.dirty = false;
-    if (!state.motion) {
-      morph.p = morph.goal; // reduced motion: swap at once, no glitch
+    if (!state.motion || !rafId) {
+      morph.p = morph.goal; // reduced motion or no animation loop: swap at once, no glitch
     } else {
       const k = clamp01((now - morph.start) / morph.duration);
       morph.p = morph.from + (morph.goal - morph.from) * k;
@@ -934,6 +934,7 @@ void main() {
 
   function renderStill() {
     if (!scene) return;
+    stepMorph(performance.now()); // a resize marks the cover dirty; redraw it, not the bare blueprint
     if (!gl) {
       renderFallback();
       return;
