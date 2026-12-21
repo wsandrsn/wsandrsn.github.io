@@ -165,6 +165,10 @@
   start();
 
   document.addEventListener("visibilitychange", () => (document.hidden ? stop() : start()));
+  window.addEventListener("pagehide", stop);
+  window.addEventListener("pageshow", () => {
+    if (!document.hidden) start();
+  });
   new MutationObserver(() => {
     if (moving()) {
       start();
