@@ -40,4 +40,5 @@ playlists = []
 [art]
 mode = "ascii"     # "ascii" (characters) or "dots" (grid pixels)
 palette = "bone"   # "bone", "red", "cyan" or "paper"
-seed = 7           # change this number for a different composition
+seed = "data"      # "data": the composition comes from your read books and repos, and
+                   # redraws itself when you finish a book. A number (like 7) fixes it instead.

@@ -59,12 +59,56 @@ def test_covers_by_isbn_then_by_search(tmp_path, monkeypatch):
     saved = json.loads(output.read_text(encoding="utf-8"))["read"]
     assert saved[0]["cover"] == "media/cover-1.jpg"
     assert saved[1]["cover"] == "media/cover-2.jpg"  # found through the title search
-    assert saved[2]["cover"] == "" and saved[2]["cover_missing"] is True
+    assert saved[2]["cover"] == "" and saved[2]["cover_tried"]  # remembered, so it isn't asked again today
     assert kept["keep"] == {"cover-1.jpg", "cover-2.jpg"}
+    assert "cover_tried" not in saved[0]
 
     asked.clear()
     fetch_goodreads.main()  # second run: nothing to look up again
     assert asked == []
+
+
+def test_due_for_lookup_retries_after_a_week():
+    assert fetch_goodreads.due_for_lookup({}, "2026-12-20")  # never tried
+    assert not fetch_goodreads.due_for_lookup({"cover_tried": "2026-12-15"}, "2026-12-20")
+    assert fetch_goodreads.due_for_lookup({"cover_tried": "2026-12-13"}, "2026-12-20")  # 7 days later
+    assert fetch_goodreads.due_for_lookup({"cover_tried": "not a date"}, "2026-12-20")
+
+
+def test_old_misses_are_tried_again(tmp_path, monkeypatch):
+    data = {
+        "currently_reading": [],
+        "read": [
+            {"id": "7", "title": "Old Miss", "author": "A", "isbn": "9780000000007", "cover": "", "cover_missing": True},
+            {"id": "8", "title": "Recent Miss", "author": "A", "isbn": "9780000000008", "cover": "", "cover_tried": "2999-01-01"},
+        ],
+    }
+    output, media, kept = setup(tmp_path, monkeypatch, data)
+    asked = []
+
+    def fake_download(url, destination):
+        asked.append(url)
+        destination.write_bytes(b"jpg")
+        return True
+
+    monkeypatch.setattr(fetch_goodreads, "download", fake_download)
+    fetch_goodreads.main()
+
+    saved = json.loads(output.read_text(encoding="utf-8"))["read"]
+    assert saved[0]["cover"] == "media/cover-7.jpg"  # the old cover_missing flag no longer blocks it
+    assert "cover_missing" not in saved[0] and "cover_tried" not in saved[0]
+    assert saved[1]["cover"] == ""  # tried too recently, so it waits
+    assert len(asked) == 1
+
+
+def test_search_skips_results_without_a_cover(monkeypatch):
+    class Reply:
+        def json(self):
+            return {"docs": [{"title": "no cover"}, {"cover_i": 11161281}, {"cover_i": 1}]}
+
+    monkeypatch.setattr(fetch_goodreads, "http_get", lambda url: Reply())
+    book = {"title": "Thus Spoke Zarathustra", "author": "Friedrich Nietzsche"}
+    assert fetch_goodreads.cover_id_from_search(book) == "11161281"
 
 
 def test_lookups_are_capped_and_hidden_books_dropped(tmp_path, monkeypatch):

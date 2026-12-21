@@ -1,4 +1,5 @@
 import base64
+import json
 import re
 from pathlib import Path
 
@@ -83,3 +84,30 @@ def test_sections_stay_hidden_without_data(tmp_path):
     page = (out / "index.html").read_text(encoding="utf-8")
     assert "Reading" not in page
     assert "Listening" not in page
+
+
+def test_seed_setting():
+    assert build.pick_seeds("data", 123456) == (build.DEFAULT_SEED, 123456)
+    assert build.pick_seeds(42, 123456) == (42, 42)
+    assert build.pick_seeds("oops", 123456) == (build.DEFAULT_SEED, 123456)
+
+
+def test_build_writes_the_shelf_seed_and_numbers(tmp_path):
+    out = build.build(data_dir=FIXTURES / "sample-data", out_dir=tmp_path / "dist")
+    page = (out / "index.html").read_text(encoding="utf-8")
+    shelf = json.loads((out / "shelf.json").read_text(encoding="utf-8"))["books"]
+    assert [book["title"] for book in shelf] == ["Frankenstein", "Meditations"]  # oldest first
+    assert all(book["spine"]["color"].startswith("#") for book in shelf)
+    field_seed = re.search(r'data-field-seed="(\d+)"', page).group(1)
+    assert int(field_seed) == build.data_seed(["1001", "1002"], ["typing-drills", "sample-game", "notes"])
+    assert 'data-seed="7"' in page  # the plain page seed is unchanged
+    assert 'data-books="2"' in page and 'data-repos="3"' in page
+
+
+def test_hidden_books_stay_off_the_shelf(tmp_path):
+    config = build.load_config()
+    config["goodreads"] = {**config.get("goodreads", {}), "hide": ["Frankenstein"]}
+    context = build.collect(config, FIXTURES / "sample-data", tmp_path, year=2026)
+    assert [book["title"] for book in context["shelf"]] == ["Meditations"]
+    assert context["numbers"]["books"] == 1
+    assert context["numbers"]["pages_this_year"] == 0  # the sample books have no page counts

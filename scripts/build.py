@@ -16,14 +16,17 @@ import html
 import os
 import re
 import secrets
+import json
 import shutil
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
 from jinja2 import Environment, FileSystemLoader
 
 from common import CONFIG_PATH, DATA_DIR, ROOT, load_config, load_json, now_iso
+from fetch_goodreads import is_hidden
+from shelf import blueprint_numbers, data_seed, shelf_books
 
 TEMPLATES = ROOT / "templates"
 STATIC = ROOT / "static"
@@ -33,6 +36,7 @@ SOURCE_URL = "https://github.com/wsandrsn/wsandrsn.github.io"
 
 MODES = ("ascii", "dots")
 PALETTES = ("bone", "red", "cyan", "paper")
+DEFAULT_SEED = 7
 
 # Floating tiles: each link in [links] gets a simple icon (generic shapes, not
 # the companies' logos), and every drawing in static/img/float/ drifts around too.
@@ -138,11 +142,37 @@ def readable_time(iso: str) -> str:
         return iso
 
 
-def collect(config: dict[str, Any], data_dir: Path, content_dir: Path) -> dict[str, Any]:
-    """Gather everything the templates need into one dictionary."""
+def pick_seeds(setting: Any, field_from_data: int) -> tuple[int, int]:
+    """Read `[art] seed` and return (page seed, field seed).
+
+    seed = "data" (the default) seeds the ASCII field from Wesley's own books and
+    repos. A number fixes the field's composition instead, like before. The
+    page seed is the plain number other scripts read from the page; it stays
+    DEFAULT_SEED unless a number is set.
+    """
+    if setting == "data":
+        return DEFAULT_SEED, field_from_data
+    try:
+        number = int(setting)
+    except (TypeError, ValueError):  # a typo in the config shouldn't break the site
+        return DEFAULT_SEED, field_from_data
+    return number, number
+
+
+def collect(config: dict[str, Any], data_dir: Path, content_dir: Path, year: int | None = None) -> dict[str, Any]:
+    """Gather everything the templates need into one dictionary.
+
+    `year` is the year "pages read this year" counts; it defaults to the current one.
+    """
     github = load_json(data_dir / "github.json", {}) or {}
     goodreads = load_json(data_dir / "goodreads.json", {}) or {}
     spotify = load_json(data_dir / "spotify.json", {}) or {}
+    year = year or datetime.now(timezone.utc).year
+
+    hide = config.get("goodreads", {}).get("hide", [])
+    reading = [book for book in goodreads.get("currently_reading", []) if not is_hidden(book, hide)]
+    read = [book for book in goodreads.get("read", []) if not is_hidden(book, hide)]
+    repos = github.get("repos", [])
 
     site = {
         "name": "Wesley",
@@ -154,10 +184,15 @@ def collect(config: dict[str, Any], data_dir: Path, content_dir: Path) -> dict[s
     site["url"] = site["url"].rstrip("/")
 
     art = config.get("art", {})
+    seed, field_seed = pick_seeds(
+        art.get("seed", "data"),
+        data_seed([book["id"] for book in read], [repo["name"] for repo in repos]),
+    )
     art = {
         "mode": art.get("mode") if art.get("mode") in MODES else "ascii",
         "palette": art.get("palette") if art.get("palette") in PALETTES else "bone",
-        "seed": int(art.get("seed", 7)),
+        "seed": seed,
+        "field_seed": field_seed,
     }
 
     links = [
@@ -171,7 +206,7 @@ def collect(config: dict[str, Any], data_dir: Path, content_dir: Path) -> dict[s
     users = config.get("github", {}).get("users", [])
     if users:
         order.append("building")
-    if goodreads.get("currently_reading") or goodreads.get("read"):
+    if reading or read:
         order.append("reading")
     if spotify.get("items"):
         order.append("listening")
@@ -191,10 +226,12 @@ def collect(config: dict[str, Any], data_dir: Path, content_dir: Path) -> dict[s
         "bio": bio,
         "sigil": SIGIL,
         "nums": nums,
-        "repos": github.get("repos", []),
+        "repos": repos,
         "github_profile": f"https://github.com/{users[0]}" if users else "",
-        "reading": goodreads.get("currently_reading", []),
-        "finished": goodreads.get("read", [])[: config.get("goodreads", {}).get("max_read", 8)],
+        "reading": reading,
+        "finished": read[: config.get("goodreads", {}).get("max_read", 8)],
+        "shelf": shelf_books(read, data_dir),
+        "numbers": blueprint_numbers(read, repos, year),
         "goodreads_profile": config.get("goodreads", {}).get("profile_url", ""),
         "spotify_items": spotify.get("items", []),
         "updated_iso": updated,
@@ -245,6 +282,10 @@ def build(
         f"  <url><loc>{url}/</loc><lastmod>{context['updated_iso'][:10]}</lastmod></url>\n"
         "</urlset>\n",
         encoding="utf-8",
+    )
+    # The whole read shelf, for the shelf view. The page asks for it only when it needs it.
+    (out_dir / "shelf.json").write_text(
+        json.dumps({"books": context["shelf"]}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8"
     )
     (out_dir / ".nojekyll").write_text("", encoding="utf-8")  # serve files exactly as built
     return out_dir

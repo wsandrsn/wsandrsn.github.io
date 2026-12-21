@@ -46,7 +46,23 @@ Goodreads retired its RSS feeds in November 2026, so your books come from the li
 - **Functions as values**: `env.filters["stars"] = stars` hands the `stars` function to the templates, and `lambda` makes a tiny function inline.
 - **`argparse`** reads command-line options like `--data tests/fixtures/sample-data`.
 
-## 7. `tests/`: checking your work
+## 7. `scripts/spines.py` and `scripts/shelf.py`: the data behind the shelf and the field
+
+These two files turn your books and repos into things the page can draw. They run inside `build.py`, so nothing here happens in a visitor's browser.
+
+- **Pillow** (`from PIL import Image`) opens each cover in `data/media/`, shrinks it to 48 x 72 pixels, and boils it down to 6 colors with `quantize()`. `cover_color()` picks the most common one that isn't paper white or pure black. Doing this once at build time means phones never download covers just to color a spine.
+- **Direction B, one ink**: `one_ink_tone()` keeps only how light the cover is and says it in the site's bone and near-black. `mix()` is the whole trick: a color part of the way from one color to another.
+- **Readable on purpose**: `contrast()` is the WCAG contrast formula. `readable_pair()` picks bone or near-black lettering for each spine, and if a middle gray can't reach 4.5:1 with either, it nudges the spine darker or lighter with a `while` loop until it can. A test checks every gray from black to bone.
+- **`try` / `except OSError`**: a broken cover file gets the plain cloth spine instead of stopping the build.
+- **A stable hash**: `fnv1a()` turns text into a 32 bit number with a loop over bytes, `^` (XOR) and `&` (to stay within 32 bits). Python's own `hash()` changes every time Python starts, so it can't be used here. `data_seed()` sorts your book IDs and repo names first, so only *which* books and repos there are matters, not the order the feeds list them in.
+- **The seed in use**: with `seed = "data"` in `[art]`, `build.py` puts that number on the page as `data-field-seed`, and `art.js` uses it to draw the field. Finish a book and the field redraws itself. Set a number instead to freeze one composition.
+- **A timeline**: `shelf_books()` sorts the whole read shelf by date read, oldest first. Goodreads only has a date read when you entered one, so `shelf_date()` falls back to the date you added the book, and says which kind of date it used. `sort(key=lambda entry: (date, title, id))` sorts by a **tuple**: by date, and by title when two dates are the same.
+- **Honest numbers**: `blueprint_numbers()` counts books read, repos, and pages read this year. A book only counts toward this year's pages if it has a date read in this year; nothing is guessed.
+- **`shelf.json`**: `build.py` writes the whole shelf to `dist/shelf.json` with `json.dumps()`, ready for the shelf view to load when it opens.
+
+`fetch_goodreads.py` also changed: a book Open Library has no cover for gets a `cover_tried` date and is asked about again a week later (`due_for_lookup()` subtracts two `date`s to count days), and the title search now looks at the first 5 results for one that has a cover.
+
+## 8. `tests/`: checking your work
 
 - Every function named `test_...` is run by **pytest**. `assert` means "this must be true".
 - `tmp_path` is a fresh, empty folder pytest gives each test, so builds in tests never touch the real `dist/`.

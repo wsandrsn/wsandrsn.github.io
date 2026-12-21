@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import hashlib
 import re
+from datetime import date
 from typing import Any
 from urllib.parse import urlencode
 
@@ -24,6 +25,7 @@ from common import (
     http_get,
     load_config,
     load_json,
+    now_iso,
     prune_media,
     save_if_changed,
     warn,
@@ -38,6 +40,10 @@ SEARCH = "https://openlibrary.org/search.json?{query}"
 # Open Library limits cover lookups by ISBN to about 100 per 5 minutes, so each run
 # looks up at most this many books. Covers it misses are tried again on the next run.
 MAX_LOOKUPS_PER_RUN = 40
+# A book Open Library had no cover for is asked about again after this many days,
+# since covers get added there over time (and a lookup can fail on a busy day).
+RETRY_AFTER_DAYS = 7
+SEARCH_RESULTS = 5  # the first search result often has no cover while the next one does
 
 
 def is_hidden(book: dict[str, Any], hide: list[str]) -> bool:
@@ -63,13 +69,18 @@ def search_title(title: str) -> str:
 
 def cover_id_from_search(book: dict[str, Any]) -> str | None:
     """Ask Open Library's search for the book's cover number, by title and author."""
-    query = urlencode({"title": search_title(book["title"]), "author": book["author"], "fields": "cover_i", "limit": 1})
+    query = urlencode(
+        {"title": search_title(book["title"]), "author": book["author"], "fields": "cover_i", "limit": SEARCH_RESULTS}
+    )
     try:
         docs = http_get(SEARCH.format(query=query)).json().get("docs", [])
     except Exception as error:  # Open Library down, odd answer...
         warn(f"Open Library search failed for {book['title']}: {error}")
         return None
-    return str(docs[0]["cover_i"]) if docs and docs[0].get("cover_i") else None
+    for doc in docs:  # the best match first, but only one that has a cover
+        if doc.get("cover_i"):
+            return str(doc["cover_i"])
+    return None
 
 
 def find_cover(book: dict[str, Any], name: str) -> bool:
@@ -81,25 +92,43 @@ def find_cover(book: dict[str, Any], name: str) -> bool:
     return bool(cover_id) and download(COVER_BY_ID.format(cover_id=cover_id), destination)
 
 
-def attach_covers(books: list[dict[str, Any]], lookups_left: int) -> tuple[set[str], int]:
+def due_for_lookup(book: dict[str, Any], today: str) -> bool:
+    """True if the book was never looked up, or its last failed lookup is RETRY_AFTER_DAYS old.
+
+    `today` and the book's "cover_tried" are dates like '2026-12-20'.
+    """
+    tried = book.get("cover_tried", "")
+    if not tried:
+        return True
+    try:
+        days = (date.fromisoformat(today) - date.fromisoformat(tried)).days
+    except ValueError:  # a damaged date: just try again
+        return True
+    return days >= RETRY_AFTER_DAYS
+
+
+def attach_covers(books: list[dict[str, Any]], lookups_left: int, today: str) -> tuple[set[str], int]:
     """Point each book at its cover in media/, downloading the missing ones while lookups last.
 
+    A book with no cover on Open Library gets a "cover_tried" date, so it isn't
+    asked about on every run, only again after RETRY_AFTER_DAYS.
     Returns the cover file names in use and how many lookups are left.
     """
     used = set()
     for book in books:
+        book.pop("cover_missing", None)  # the older flag, replaced by cover_tried
         name = cover_filename(book)
         if not (MEDIA_DIR / name).exists():
-            if lookups_left <= 0 or book.get("cover_missing"):
+            if lookups_left <= 0 or not due_for_lookup(book, today):
                 book["cover"] = ""
                 continue
             lookups_left -= 1
             if not find_cover(book, name):
                 book["cover"] = ""
-                book["cover_missing"] = True  # don't ask again until the next import
+                book["cover_tried"] = today
                 continue
         book["cover"] = f"media/{name}"
-        book.pop("cover_missing", None)
+        book.pop("cover_tried", None)
         used.add(name)
     return used, lookups_left
 
@@ -113,11 +142,12 @@ def main() -> None:
 
     hide = load_config().get("goodreads", {}).get("hide", [])
     lookups_left = MAX_LOOKUPS_PER_RUN
+    today = now_iso()[:10]
     used: set[str] = set()
     shelves = {}
     for key in SHELF_KEYS:
         books = [book for book in data.get(key, []) if not is_hidden(book, hide)]
-        names, lookups_left = attach_covers(books, lookups_left)
+        names, lookups_left = attach_covers(books, lookups_left, today)
         used |= names
         shelves[key] = books
 

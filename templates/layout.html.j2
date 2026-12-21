@@ -19,7 +19,7 @@
   <script src="{{ asset('js/art.js') }}" defer></script>
   {% block scripts %}{% endblock %}
 </head>
-<body data-palette="{{ art.palette }}" data-mode="{{ art.mode }}" data-seed="{{ art.seed }}">
+<body data-palette="{{ art.palette }}" data-mode="{{ art.mode }}" data-seed="{{ art.seed }}" data-field-seed="{{ art.field_seed }}" data-books="{{ numbers.books }}" data-repos="{{ numbers.repos }}" data-pages-year="{{ numbers.pages_this_year }}">
   <canvas id="art" aria-hidden="true"></canvas>
   <div class="crt" aria-hidden="true"></div>
   <a class="skip" href="#main">Skip to content</a>
