@@ -18,7 +18,7 @@ flowchart LR
   C[config/site.toml] --> B[scripts/build.py + templates]
   T[content/bio.md] --> B
   D --> B
-  B --> O[dist/]
+  B --> O[dist/: index.html and shelf.json]
   O --> P[GitHub Pages]
   A[static/js/art.js] -. runs in each visitor's browser .-> P
 ```
@@ -38,4 +38,6 @@ flowchart LR
 - **Data is committed.** Each fetch saves only when something changed, so the repo keeps the last good data and a history of it.
 - **Covers are downloaded.** Book covers and playlist art are saved into the site, so visitors' browsers never contact Goodreads or Spotify unless they click the player.
 - **Strict security policy.** A Content Security Policy in every page only allows the site's own files plus Spotify's player frame.
-- **Original art.** Everything in `art.js` is generated in code from a seed (`[art] seed` in the config). Change the seed for a new composition.
+- **Original art.** Everything in `art.js` is generated in code from a seed (`[art] seed` in the config). By default (`"data"`) the seed is a hash of the books you've read and your repo names, worked out by `scripts/shelf.py`, so the composition changes when your data does. A number fixes it instead.
+- **Work done at build time, not on the phone.** Spine colors (`scripts/spines.py`, with Pillow), the shelf's order and the blueprint numbers (books read, repos, pages read this year) are computed by `build.py`. The page gets the numbers as `data-` attributes on `<body>`, and the whole shelf as `dist/shelf.json`.
+- **Covers fill in over several runs.** Open Library limits how fast one computer can ask, so `fetch_goodreads.py` looks up at most 40 covers a run, and asks again a week later about a book it found no cover for.

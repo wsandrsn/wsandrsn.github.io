@@ -23,7 +23,7 @@ Almost everything you'd change lives in two files. Edit them right on GitHub: op
 | Turn on or update **Reading** | export your library on Goodreads (My Books, then Import and export, then Export Library), then run `python scripts/import_goodreads.py goodreads_library_export.csv` and commit `data/goodreads.json`. Or send the file to Claude or Devin. Only titles, authors, pages, dates, ratings and shelves are kept; reviews and private notes never leave the file |
 | Turn on **Listening** | add Spotify playlist, album or track links to `[spotify] playlists` |
 | Hide a repo or a book | the `hide` lists in `[github]` and `[goodreads]` |
-| Art style, colors, composition | `config/site.toml` → `[art]` |
+| Art style, colors, composition | `config/site.toml` → `[art]`. With `seed = "data"` (the default) the composition comes from the books you've read and your repos, so it changes when you finish a book; put a number there to freeze one |
 | Your bio | `content/bio.md`, in your own words |
 
 Visitors can also switch the art style, the colors and the motion with the buttons at the bottom of the page. Their choice is remembered in their own browser only.
@@ -75,6 +75,8 @@ static/js/float.js      the floating links and drawings
 static/img/             the drawings and link icons (original SVGs)
 static/js/spotify.js    loads Spotify's player only after a click
 scripts/                build.py and the fetch scripts (Python)
+scripts/shelf.py        the shelf timeline, the data seed and the blueprint numbers
+scripts/spines.py       spine colors, read from the covers with Pillow
 data/                   data the fetch scripts saved (automatic)
 tests/                  tests, plus sample data
 .github/workflows/      the automation

@@ -67,7 +67,8 @@
   const state = {
     palette: saved.get("palette") || body.dataset.palette || "bone",
     mode: saved.get("mode") || body.dataset.mode || "ascii",
-    seed: parseInt(body.dataset.seed, 10) || 7,
+    // The field's seed comes from Wesley's books and repos when [art] seed = "data" (see scripts/shelf.py).
+    seed: parseInt(body.dataset.fieldSeed || body.dataset.seed, 10) || 7,
     motion: saved.get("motion") ? saved.get("motion") === "on" : !reducedMotion.matches,
   };
   if (!PALETTES[state.palette]) state.palette = "bone";
