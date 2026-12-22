@@ -206,6 +206,12 @@ def collect(config: dict[str, Any], data_dir: Path, content_dir: Path, year: int
     ][: config.get("goodreads", {}).get("max_now", 1)]
     read = [book for book in goodreads.get("read", []) if not is_hidden(book, hide)]
     repos = github.get("repos", [])
+    # Things being built outside GitHub (config [building]), shown with the repos.
+    building = [
+        {"name": str(item.get("name", "")).strip(), "url": str(item.get("url", "")).strip(), "note": str(item.get("note", "")).strip()}
+        for item in config.get("building", {}).get("items", [])
+        if isinstance(item, dict) and str(item.get("name", "")).strip() and str(item.get("url", "")).startswith("https://")
+    ]
 
     site = {
         "name": "Wesley",
@@ -251,14 +257,14 @@ def collect(config: dict[str, Any], data_dir: Path, content_dir: Path, year: int
     spotify_profile = spotify_link if isinstance(spotify_link, str) and spotify_link.startswith("https://") else ""
 
     # Which cards show up, in Direction B order: Listening, Reading, Building.
-    # Building stays hidden while there are no public repos.
+    # Building stays hidden while there are no public repos and nothing in [building].
     order = []
     users = config.get("github", {}).get("users", [])
     if spotify.get("items") or spotify_profile:
         order.append("listening")
     if reading or read:
         order.append("reading")
-    if repos:
+    if repos or building:
         order.append("building")
     nums = {key: f"{number:02d}" for number, key in enumerate(order, start=1)}
 
@@ -282,6 +288,7 @@ def collect(config: dict[str, Any], data_dir: Path, content_dir: Path, year: int
         "sigil": SIGIL,
         "nums": nums,
         "repos": repos,
+        "building": building,
         "github_profile": f"https://github.com/{users[0]}" if users else "",
         "reading": reading,
         "reading_shelf": reading_books(reading, data_dir, summaries),

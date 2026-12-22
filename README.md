@@ -23,6 +23,7 @@ Almost everything you'd change lives in two files. Edit them right on GitHub: op
 | Turn on or update **Reading** | export your library on Goodreads (My Books, then Import and export, then Export Library), then run `python scripts/import_goodreads.py goodreads_library_export.csv` and commit `data/goodreads.json`. Or send the file to Claude or Devin. Only titles, authors, pages, dates, ratings and shelves are kept; reviews and private notes never leave the file |
 | Turn on **Listening** | add Spotify playlist, album or track links to `[spotify] playlists` |
 | Hide a repo or a book | the `hide` lists in `[github]` and `[goodreads]` |
+| Add something you're building outside GitHub (like your Roblox games) | `config/site.toml` → `[building] items`, each with a name, an `https://` link and a short note. It shows in the **Building** section with your repos, so the section appears even before you have public repos. When a game is playable, point its link at the game instead of your profile |
 | Art style, colors, composition | `config/site.toml` → `[art]`. With `seed = "data"` (the default) the composition comes from the books you've read and your repos, so it changes when you finish a book; put a number there to freeze one |
 | Your bio | `content/bio.md`, in your own words |
 
@@ -34,7 +35,7 @@ Visitors can also switch the art style, the colors and the motion with the butto
 
 On top of the field, `static/js/tracker.js` runs a blob-tracking layer (ported from `Abhishekjawahar/Blobtracker`, MIT) that draws tracking boxes, IDs, trails and coordinates over whatever moves on the page and under your finger. An opt-in camera toggle at the bottom right lets visitors track live motion on their own device (nothing is recorded, saved or uploaded); if a browser refuses the camera, such as Instagram's in-app browser, it fails quietly with a clear label.
 
-`static/js/float.js` scatters your links (as original pixel-art file icons with file-name labels) and a set of original line drawings (`static/img/float/`) behind the centered link-in-bio column, and lets them drift. Tiles hold still under a finger or mouse so they're easy to tap. To add a drawing, drop another SVG file into that folder; to remove one, delete it. Multi-item sections (`repos.dir` and `playlists.dir`) open in retro windows managed by `static/js/windows.js`.
+`static/js/float.js` scatters your links (as original pixel-art file icons with file-name labels) and a set of original line drawings (`static/img/float/`) behind the centered link-in-bio column, and lets them drift. Tiles hold still under a finger or mouse so they're easy to tap. To add a drawing, drop another SVG file into that folder; to remove one, delete it. Multi-item sections (`build.dir`, or `repos.dir` when it only holds repos, and `playlists.dir`) open in retro windows managed by `static/js/windows.js`.
 
 It's built to be considerate on a phone:
 
@@ -77,7 +78,7 @@ static/css/site.css     the styles
 static/js/art.js        the moving ASCII art and cover morph
 static/js/tracker.js    the blob-tracking overlay and opt-in camera toggle
 static/js/float.js      the floating links and drawings
-static/js/windows.js    the retro windows (repos.dir, playlists.dir)
+static/js/windows.js    the retro windows (build.dir, playlists.dir)
 static/img/             the drawings and pixel-art icons (original SVGs)
 static/js/spotify.js    loads Spotify's player only after a click
 static/js/shelf/        the read shelf and the open book (plain ES modules)

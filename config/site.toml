@@ -22,6 +22,13 @@ users = ["wsandrsn"]
 hide = ["wsandrsn.github.io"]      # repos to keep off the page (this site is hidden by default)
 max_repos = 6
 
+[building]
+# Things you're building outside GitHub. Each one shows in the "Building" section,
+# so the section appears even before you have public repos.
+items = [
+  { name = "Roblox", url = "https://www.roblox.com/users/103401189/profile", note = "games in progress" },
+]
+
 [goodreads]
 # Goodreads retired its RSS feeds in November 2026, so your books come from your
 # Goodreads library export: on goodreads.com go to My Books, then Import and export,

@@ -8,11 +8,11 @@ FIXTURES = Path(__file__).parent / "fixtures"
 ROOT = Path(__file__).resolve().parent.parent
 
 
-def test_building_stays_hidden_when_repos_are_empty(tmp_path):
+def test_building_stays_hidden_when_repos_are_empty(tmp_path, no_building_config):
     data_dir = tmp_path / "data"
     data_dir.mkdir()
     (data_dir / "github.json").write_text('{"repos": [], "users": ["wsandrsn"]}\n', encoding="utf-8")
-    out = build.build(data_dir=data_dir, out_dir=tmp_path / "dist")
+    out = build.build(data_dir=data_dir, out_dir=tmp_path / "dist", config_path=no_building_config)
     page = (out / "index.html").read_text(encoding="utf-8")
     assert 'id="building"' not in page
     assert 'id="repos"' not in page

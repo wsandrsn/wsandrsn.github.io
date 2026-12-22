@@ -3,7 +3,7 @@
 {% block scripts %}
   <script src="{{ asset('js/float.js') }}" defer></script>
   <script src="{{ asset('js/tracker.js') }}" defer></script>
-{% if repos or (spotify_items | length > 1) %}
+{% if repos or building or (spotify_items | length > 1) %}
   <script src="{{ asset('js/windows.js') }}" defer></script>
 {% endif %}
 {% if spotify_items %}
@@ -123,9 +123,9 @@
       <span class="card-art" aria-hidden="true">{{ icons.folder | safe }}</span>
       <span class="card-text">
         <span class="tiny">Building</span>
-        <span class="card-title mono">repos.dir</span>
+        <span class="card-title mono">{% if building %}build.dir{% else %}repos.dir{% endif %}</span>
       </span>
-      <span class="tiny card-count">{{ repos | length }}</span>
+      <span class="tiny card-count">{{ (repos | length) + (building | length) }}</span>
     </a>
 {% endif %}
   </main>
@@ -193,10 +193,10 @@
   </dialog>
 {% endif %}
 
-{% if repos %}
+{% if repos or building %}
   <dialog class="window" id="repos" data-window="repos" data-window-trigger=".building" aria-labelledby="repos-title">
     <div class="window-bar">
-      <span class="window-title" id="repos-title">repos.dir</span>
+      <span class="window-title" id="repos-title">{% if building %}build.dir{% else %}repos.dir{% endif %}</span>
       <span class="window-buttons">
         <button type="button" data-win="min" aria-label="Minimize"><span></span></button>
         <button type="button" data-win="max" aria-label="Maximize" aria-pressed="false"><span></span></button>
@@ -205,9 +205,18 @@
     </div>
     <div class="window-body">
       <ol class="repos">
-{% for repo in repos %}
+{% for item in building %}
         <li class="repo">
           <span class="tiny repo-number">{{ "%02d" | format(loop.index) }}</span>
+          <a class="repo-name" href="{{ item.url }}" rel="me noopener">{{ item.name }}</a>
+{% if item.note %}
+          <p class="repo-desc">{{ item.note }}</p>
+{% endif %}
+        </li>
+{% endfor %}
+{% for repo in repos %}
+        <li class="repo">
+          <span class="tiny repo-number">{{ "%02d" | format(loop.index + (building | length)) }}</span>
           <a class="repo-name" href="{{ repo.url }}">{{ repo.name }}</a>
 {% if repo.description %}
           <p class="repo-desc">{{ repo.description }}</p>
@@ -216,10 +225,11 @@
         </li>
 {% endfor %}
       </ol>
-{% if github_profile %}
+{% if repos and github_profile %}
       <p class="tiny window-foot"><a href="{{ github_profile }}" rel="me noopener">more on GitHub</a></p>
 {% endif %}
-      <p class="vertical tiny window-caption" aria-hidden="true">{{ repos | length }} repo{% if repos | length != 1 %}s{% endif %}</p>
+{% set total = (repos | length) + (building | length) %}
+      <p class="vertical tiny window-caption" aria-hidden="true">{{ total }} {% if building %}item{% else %}repo{% endif %}{% if total != 1 %}s{% endif %}</p>
     </div>
   </dialog>
 {% endif %}

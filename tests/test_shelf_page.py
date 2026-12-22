@@ -44,8 +44,8 @@ def test_build_wires_the_shelf_into_the_page(tmp_path):
     assert f'from "./reader.js?v={version}"' in built
 
 
-def test_no_shelf_markup_without_books(tmp_path):
-    out = build.build(data_dir=tmp_path / "no-data-yet", out_dir=tmp_path / "dist")
+def test_no_shelf_markup_without_books(tmp_path, no_building_config):
+    out = build.build(data_dir=tmp_path / "no-data-yet", out_dir=tmp_path / "dist", config_path=no_building_config)
     page = (out / "index.html").read_text(encoding="utf-8")
     assert "shelf/main.js" not in page
     assert "<dialog" not in page

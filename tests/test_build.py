@@ -78,8 +78,8 @@ def test_full_build_with_sample_data(tmp_path):
     assert (out / "robots.txt").exists()
 
 
-def test_sections_stay_hidden_without_data(tmp_path):
-    out = build.build(data_dir=tmp_path / "no-data-yet", out_dir=tmp_path / "dist")
+def test_sections_stay_hidden_without_data(tmp_path, no_building_config):
+    out = build.build(data_dir=tmp_path / "no-data-yet", out_dir=tmp_path / "dist", config_path=no_building_config)
     page = (out / "index.html").read_text(encoding="utf-8")
     assert 'id="reading"' not in page
     assert 'id="building"' not in page
@@ -114,3 +114,13 @@ def test_hidden_books_stay_off_the_shelf(tmp_path):
     assert [book["title"] for book in context["shelf"]] == ["Meditations"]
     assert context["numbers"]["books"] == 1
     assert context["numbers"]["pages_this_year"] == 0  # the sample books have no page counts
+
+
+def test_building_items_show_without_repos(tmp_path):
+    out = build.build(data_dir=tmp_path / "no-data-yet", out_dir=tmp_path / "dist")
+    page = (out / "index.html").read_text(encoding="utf-8")
+    assert 'id="building"' in page and 'id="repos"' in page
+    assert "build.dir" in page
+    assert 'href="https://www.roblox.com/users/103401189/profile"' in page
+    assert "games in progress" in page
+    assert "more on GitHub" not in page  # no repos yet
