@@ -38,7 +38,7 @@ MODES = ("ascii", "dots")
 PALETTES = ("bone", "red", "cyan", "paper")
 DEFAULT_SEED = 7
 
-# Floating drawings in static/img/float/ drift in the margins off the column.
+# Floating drawings in static/img/float/ bounce around the screen (static/js/float.js).
 FLOAT_DIR = STATIC / "img" / "float"
 ICON_DIR = STATIC / "img" / "icons"
 LINK_GLYPHS = {"github": "glyph-code", "goodreads": "glyph-book", "spotify": "glyph-tape"}
@@ -144,7 +144,7 @@ def decoy(length: int) -> str:
 
 
 def build_floaters(links: list[dict[str, str]], seed: int) -> list[dict[str, str]]:
-    """The drawings that drift in the margins off the column.
+    """The drawings that bounce around behind the column.
 
     The optional extra link comes from the SITE_EXTRA environment variable (a
     GitHub secret), so it never appears in the repo. Every drawing carries an
@@ -206,12 +206,16 @@ def collect(config: dict[str, Any], data_dir: Path, content_dir: Path, year: int
     ][: config.get("goodreads", {}).get("max_now", 1)]
     read = [book for book in goodreads.get("read", []) if not is_hidden(book, hide)]
     repos = github.get("repos", [])
-    # Things being built outside GitHub (config [building]), shown with the repos.
-    building = [
-        {"name": str(item.get("name", "")).strip(), "url": str(item.get("url", "")).strip(), "note": str(item.get("note", "")).strip()}
-        for item in config.get("building", {}).get("items", [])
-        if isinstance(item, dict) and str(item.get("name", "")).strip() and str(item.get("url", "")).startswith("https://")
-    ]
+    # The loading emblem under the cards (config [building]): a placeholder for work in
+    # progress that names nothing on the page. Its link is optional and must be https.
+    loading = None
+    building = config.get("building")
+    if isinstance(building, dict):
+        url = str(building.get("url", "")).strip()
+        loading = {
+            "url": url if url.startswith("https://") else "",
+            "label": str(building.get("label", "")).strip() or "In progress",
+        }
 
     site = {
         "name": "Wesley",
@@ -257,14 +261,14 @@ def collect(config: dict[str, Any], data_dir: Path, content_dir: Path, year: int
     spotify_profile = spotify_link if isinstance(spotify_link, str) and spotify_link.startswith("https://") else ""
 
     # Which cards show up, in Direction B order: Listening, Reading, Building.
-    # Building stays hidden while there are no public repos and nothing in [building].
+    # Building stays hidden while there are no public repos.
     order = []
     users = config.get("github", {}).get("users", [])
     if spotify.get("items") or spotify_profile:
         order.append("listening")
     if reading or read:
         order.append("reading")
-    if repos or building:
+    if repos:
         order.append("building")
     nums = {key: f"{number:02d}" for number, key in enumerate(order, start=1)}
 
@@ -288,7 +292,7 @@ def collect(config: dict[str, Any], data_dir: Path, content_dir: Path, year: int
         "sigil": SIGIL,
         "nums": nums,
         "repos": repos,
-        "building": building,
+        "loading": loading,
         "github_profile": f"https://github.com/{users[0]}" if users else "",
         "reading": reading,
         "reading_shelf": reading_books(reading, data_dir, summaries),

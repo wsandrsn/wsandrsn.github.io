@@ -23,7 +23,7 @@ Almost everything you'd change lives in two files. Edit them right on GitHub: op
 | Turn on or update **Reading** | export your library on Goodreads (My Books, then Import and export, then Export Library), then run `python scripts/import_goodreads.py goodreads_library_export.csv` and commit `data/goodreads.json`. Or send the file to Claude or Devin. Only titles, authors, pages, dates, ratings and shelves are kept; reviews and private notes never leave the file |
 | Turn on **Listening** | add Spotify playlist, album or track links to `[spotify] playlists` |
 | Hide a repo or a book | the `hide` lists in `[github]` and `[goodreads]` |
-| Add something you're building outside GitHub (like your Roblox games) | `config/site.toml` → `[building] items`, each with a name, an `https://` link and a short note. It shows in the **Building** section with your repos, so the section appears even before you have public repos. When a game is playable, point its link at the game instead of your profile |
+| The loading emblem under the cards (a placeholder for what you're building) | `config/site.toml` → `[building]`: `url` is where a tap goes (your Roblox profile now; point it at a game once one is playable, or leave it empty so the emblem links nowhere), and `label` is read only by screen readers. The emblem shows no name. Delete the whole `[building]` table to remove it. The **Building** card itself still appears only once you have public repos |
 | Art style, colors, composition | `config/site.toml` → `[art]`. With `seed = "data"` (the default) the composition comes from the books you've read and your repos, so it changes when you finish a book; put a number there to freeze one |
 | Your bio | `content/bio.md`, in your own words |
 
@@ -31,11 +31,11 @@ Visitors can also switch the art style, the colors and the motion with the butto
 
 ## The art
 
-`static/js/art.js` draws the background in code. It splits the window into a grid of character cells, plots a scene seeded from your read books and repos (blueprint geometry with real counts, circuit traces, thorned spires and a drifting texture field), and runs a small WebGL shader that turns each cell into a character or a dot. Live effects: current running along the circuits, sparks on the spire tips, glitch tears with color fringing, a scanner sweep, and a lens that scrambles characters around the pointer. When a book opens from the shelf, the field re-forms into its cover with a short tear transition, then dissolves back into the blueprint when it closes.
+`static/js/art.js` draws the background in code. It splits the window into a grid of character cells, plots a scene seeded from your read books and repos (blueprint geometry with real counts, circuit traces and a drifting texture field), and runs a small WebGL shader that turns each cell into a character or a dot. Live effects: current running along the circuits, glitch tears with color fringing, a scanner sweep, and a lens that scrambles characters around the pointer. When a book opens from the shelf, the field re-forms into its cover with a short tear transition, then dissolves back into the blueprint when it closes.
 
 On top of the field, `static/js/tracker.js` runs a blob-tracking layer (ported from `Abhishekjawahar/Blobtracker`, MIT) that draws tracking boxes, IDs, trails and coordinates over whatever moves on the page and under your finger. An opt-in camera toggle at the bottom right lets visitors track live motion on their own device (nothing is recorded, saved or uploaded); if a browser refuses the camera, such as Instagram's in-app browser, it fails quietly with a clear label.
 
-`static/js/float.js` scatters your links (as original pixel-art file icons with file-name labels) and a set of original line drawings (`static/img/float/`) behind the centered link-in-bio column, and lets them drift. Tiles hold still under a finger or mouse so they're easy to tap. To add a drawing, drop another SVG file into that folder; to remove one, delete it. Multi-item sections (`build.dir`, or `repos.dir` when it only holds repos, and `playlists.dir`) open in retro windows managed by `static/js/windows.js`.
+`static/js/float.js` bounces the circuit drawing (`static/img/float/circuit.svg`) around the screen like an old DVD screensaver: a straight line at a steady speed, behind the cards so it never covers text. Each bounce shifts its ink to another of the page's tones, and a clean corner hit makes it flare. It holds still under a finger or mouse so it's easy to tap. Any other SVG dropped into that folder bounces the same way; delete a file to remove it. `static/js/loading.js` runs the loading emblem under the cards. Multi-item sections (`repos.dir` and `playlists.dir`) open in retro windows managed by `static/js/windows.js`.
 
 It's built to be considerate on a phone:
 
@@ -77,8 +77,9 @@ templates/              the page templates (Jinja2)
 static/css/site.css     the styles
 static/js/art.js        the moving ASCII art and cover morph
 static/js/tracker.js    the blob-tracking overlay and opt-in camera toggle
-static/js/float.js      the floating links and drawings
-static/js/windows.js    the retro windows (build.dir, playlists.dir)
+static/js/float.js      the bouncing circuit drawing
+static/js/loading.js    the loading emblem under the cards
+static/js/windows.js    the retro windows (repos.dir, playlists.dir)
 static/img/             the drawings and pixel-art icons (original SVGs)
 static/js/spotify.js    loads Spotify's player only after a click
 static/js/shelf/        the read shelf and the open book (plain ES modules)

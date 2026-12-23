@@ -116,11 +116,39 @@ def test_hidden_books_stay_off_the_shelf(tmp_path):
     assert context["numbers"]["pages_this_year"] == 0  # the sample books have no page counts
 
 
-def test_building_items_show_without_repos(tmp_path):
+def test_loading_emblem_names_nothing(tmp_path):
     out = build.build(data_dir=tmp_path / "no-data-yet", out_dir=tmp_path / "dist")
     page = (out / "index.html").read_text(encoding="utf-8")
-    assert 'id="building"' in page and 'id="repos"' in page
-    assert "build.dir" in page
-    assert 'href="https://www.roblox.com/users/103401189/profile"' in page
-    assert "games in progress" in page
-    assert "more on GitHub" not in page  # no repos yet
+    # No public repos yet, so no Building card or window, just the emblem.
+    assert 'id="building"' not in page and 'id="repos"' not in page
+    emblem = re.search(r'<a class="loading"[^>]*>.*?</a>', page, re.S)
+    assert emblem
+    assert 'href="https://www.roblox.com/users/103401189/profile"' in emblem.group(0)
+    assert emblem.group(0).count('<i class="on"></i>') == 9  # still frame: nine of ten
+    visible = re.sub(r"<[^>]+>", " ", page)
+    for word in ("Roblox", "build.dir", "games in progress"):
+        assert word not in visible
+    assert "js/loading.js" in page
+
+
+def test_loading_emblem_without_a_link(tmp_path):
+    text = build.CONFIG_PATH.read_text(encoding="utf-8")
+    config = tmp_path / "site.toml"
+    config.write_text(re.sub(r'(?m)^url = "https://www\.roblox\.com[^"]*"$', 'url = ""', text), encoding="utf-8")
+    out = build.build(data_dir=tmp_path / "no-data-yet", out_dir=tmp_path / "dist", config_path=config)
+    page = (out / "index.html").read_text(encoding="utf-8")
+    assert '<span class="loading" role="img"' in page
+    assert "roblox.com" not in page
+
+
+def test_no_loading_emblem_without_the_setting(tmp_path, no_building_config):
+    out = build.build(data_dir=tmp_path / "no-data-yet", out_dir=tmp_path / "dist", config_path=no_building_config)
+    page = (out / "index.html").read_text(encoding="utf-8")
+    assert 'class="loading"' not in page
+    assert "js/loading.js" not in page
+
+
+def test_only_the_circuit_drawing_floats():
+    assert [path.stem for path in sorted(build.FLOAT_DIR.glob("*.svg"))] == [build.EXTRA_IMAGE]
+    source = (build.STATIC / "js" / "float.js").read_text(encoding="utf-8")
+    assert "bounce(" in source and "is-flare" in source

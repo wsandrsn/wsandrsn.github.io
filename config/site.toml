@@ -23,11 +23,11 @@ hide = ["wsandrsn.github.io"]      # repos to keep off the page (this site is hi
 max_repos = 6
 
 [building]
-# Things you're building outside GitHub. Each one shows in the "Building" section,
-# so the section appears even before you have public repos.
-items = [
-  { name = "Roblox", url = "https://www.roblox.com/users/103401189/profile", note = "games in progress" },
-]
+# A small loading emblem under the cards: a placeholder for what you're building.
+# It shows no name on the page. Tapping it opens url (leave url empty for an emblem
+# that links nowhere). Only screen readers say the label out loud.
+url = "https://www.roblox.com/users/103401189/profile"
+label = "Roblox games, in progress"
 
 [goodreads]
 # Goodreads retired its RSS feeds in November 2026, so your books come from your

@@ -14,6 +14,7 @@ Wesley chose **Direction B (one ink)** as it stands. Later phases build B:
 - The camera toggle stays, labeled `camera off` / `camera on`.
 - Card order under Spotify: Reading, then Building.
 - The Building card is hidden while there are no public repos (`data/github.json` empty).
+- Dec 23: under the cards sits a loading emblem instead (braille spinner and a bar that stops one segment short and blinks), linking to Wesley's Roblox profile without naming it. The circuit drawing now bounces like a DVD screensaver; the dotted-grid drawing is gone.
 - Spines are not marked with Wesley's own Goodreads shelves, for now.
 
 ## Layout rules for every later phase
