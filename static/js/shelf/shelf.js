@@ -423,7 +423,8 @@ function onWheel(event) {
   event.preventDefault();
   stopFrames();
   speed = 0;
-  pos += clamp(event.deltaX, -90, 90) / 170;
+  const lineHeight = event.deltaMode === WheelEvent.DOM_DELTA_LINE ? 40 : 1; // Firefox counts a mouse wheel in lines
+  pos += clamp(event.deltaX * lineHeight, -90, 90) / 170;
   if (!ring) pos = clamp(pos, 0, books.length - 1);
   goal = pos;
   setMoving(true);
