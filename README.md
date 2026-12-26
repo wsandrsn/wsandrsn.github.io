@@ -46,6 +46,15 @@ It's built to be considerate on a phone:
 - If a device can't run WebGL, it falls back to a still frame drawn with plain 2D canvas text.
 - Tap targets are at least 44 px, layouts use `100dvh` with all four safe-area insets, and nothing depends on hover.
 
+## The shelf
+
+The Reading card holds every book you've finished as a 3D shelf, oldest to newest, opened on the most recent one. Swipe, drag, scroll sideways, use the arrow keys or tap the arrows to move along; tap a spine to bring it forward, and tap the book facing you to open it. Past the last book it comes round to the first.
+
+- A book's "finished" date is its Goodreads date read, or the date you added it when there isn't one.
+- Spines and covers are printed in the page's current ink, so the **ink** button changes the whole shelf. The cover shows its real colors once the book is open.
+- `static/js/shelf/shelf.js` moves the books, `ink.js` colors them, `reader.js` and `book3d.js` are the open book, and `main.js` ties them together.
+- Only the books in view (and a few to spare) exist on the page, covers load one at a time as they come near, and moving changes only `transform` and `opacity`.
+
 ## Run it on your computer
 
 ```bash
@@ -82,9 +91,9 @@ static/js/loading.js    the loading emblem under the cards
 static/js/windows.js    the retro windows (repos.dir, playlists.dir)
 static/img/             the drawings and pixel-art icons (original SVGs)
 static/js/spotify.js    loads Spotify's player only after a click
-static/js/shelf/        the read shelf and the open book (plain ES modules)
+static/js/shelf/        the 3D shelf and the open book (plain ES modules)
 static/fonts/           the one self-hosted serif, with its license
-THIRD_PARTY_NOTICES.md  MIT licenses for ported shelf and tracker code
+THIRD_PARTY_NOTICES.md  licenses and credits for ported shelf and tracker code
 scripts/                build.py and the fetch scripts (Python)
 scripts/shelf.py        the shelf timeline, the data seed and the blueprint numbers
 scripts/spines.py       spine colors, read from the covers with Pillow
