@@ -713,7 +713,7 @@ a.card {
   border-bottom: 1px solid var(--rule);
   perspective: 1100px;
   perspective-origin: 50% 45%;
-  touch-action: pan-y; /* the page still scrolls up and down from here */
+  touch-action: pan-y pinch-zoom; /* the page still scrolls up and down, and zooms, from here */
   cursor: grab;
   user-select: none;
   -webkit-user-select: none;
