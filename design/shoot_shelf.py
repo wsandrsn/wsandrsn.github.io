@@ -1,7 +1,7 @@
-"""Take the Phase 3 (shelf) screenshots.
+"""Take the Phase 8 (3D shelf) screenshots.
 
-WebKit (the engine inside Instagram's in-app browser on iPhone) at two iPhone sizes,
-with touch, against the built site:
+Two iPhone sizes with touch, and one desktop size, against the built site. Chromium, because
+WebKit on Linux draws CSS 3D flat when it has no graphics card:
 
     python scripts/build.py
     python -m http.server 8765 --bind 127.0.0.1 --directory dist    # in another terminal
@@ -10,56 +10,53 @@ with touch, against the built site:
 
 from __future__ import annotations
 
-import json
 from pathlib import Path
 
 from playwright.sync_api import Page, sync_playwright
 
 BASE = "http://127.0.0.1:8765/"
-ROOT = Path(__file__).resolve().parent.parent
-OUT = ROOT / "design" / "screens"
-SIZES = [(390, 844), (430, 932)]
-
-
-def shelf_ids() -> tuple[str, str]:
-    """The newest book with a cover, and the newest one without (if any)."""
-    books = json.loads((ROOT / "dist" / "shelf.json").read_text(encoding="utf-8"))["books"]
-    with_cover = next(book["id"] for book in reversed(books) if book.get("cover"))
-    without = next((book["id"] for book in reversed(books) if not book.get("cover")), "")
-    return with_cover, without
+OUT = Path(__file__).resolve().parent / "screens"
+PHONES = [(390, 844), (430, 932)]
+INKS = ("red", "cyan", "paper")
 
 
 def show_shelf(page: Page) -> None:
     page.goto(BASE)
-    page.wait_for_selector(".shelf-row .slot")
-    page.locator("#reading").scroll_into_view_if_needed()
-    page.evaluate("window.scrollBy(0, -40)")
-    page.wait_for_timeout(1500)
-
-
-def open_book(page: Page, book_id: str) -> None:
-    page.locator(f'.slot[data-id="{book_id}"]').tap()
-    page.wait_for_timeout(1800)  # the flight, then the glyphs settling
+    page.wait_for_selector(".side-front")
+    page.locator(".shelf").scroll_into_view_if_needed()
+    page.wait_for_timeout(2000)  # the field settling, then the covers printing one by one
 
 
 def main() -> None:
-    with_cover, without = shelf_ids()
     with sync_playwright() as playwright:
-        browser = playwright.webkit.launch()
-        for width, height in SIZES:
-            context = browser.new_context(viewport={"width": width, "height": height}, device_scale_factor=2, has_touch=True)
+        browser = playwright.chromium.launch()
+        for width, height in PHONES:
+            context = browser.new_context(
+                viewport={"width": width, "height": height}, device_scale_factor=2, has_touch=True, is_mobile=True
+            )
             page = context.new_page()
             size = f"{width}x{height}"
             show_shelf(page)
-            page.screenshot(path=str(OUT / f"phase-3-shelf-{size}.png"))
-            open_book(page, with_cover)
-            page.screenshot(path=str(OUT / f"phase-3-book-{size}.png"))
-            if without:
-                page.keyboard.press("Escape")
-                page.wait_for_timeout(900)
-                open_book(page, without)
-                page.screenshot(path=str(OUT / f"phase-3-book-no-cover-{size}.png"))
+            page.screenshot(path=str(OUT / f"phase-8-shelf-{size}.png"))
+            # Held halfway through a drag, so the picture catches two books turning.
+            stage = page.locator(".shelf-stage").bounding_box()
+            y = stage["y"] + stage["height"] / 2
+            page.mouse.move(180, y)
+            page.mouse.down()
+            page.mouse.move(190, y)
+            page.mouse.move(215, y, steps=4)
+            page.locator(".shelf-stage").screenshot(path=str(OUT / f"phase-8-turning-{size}.png"))
+            page.mouse.up()
+            page.wait_for_timeout(1200)
+            if width == PHONES[0][0]:
+                for ink in INKS:
+                    page.evaluate("ink => { document.body.dataset.palette = ink; }", ink)
+                    page.wait_for_timeout(1200)
+                    page.locator(".reading").screenshot(path=str(OUT / f"phase-8-{ink}-{size}.png"))
             context.close()
+        page = browser.new_page(viewport={"width": 1280, "height": 900})
+        show_shelf(page)
+        page.screenshot(path=str(OUT / "phase-8-shelf-1280x900.png"))
         browser.close()
 
 

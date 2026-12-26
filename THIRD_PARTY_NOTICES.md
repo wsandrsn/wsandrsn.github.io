@@ -2,7 +2,7 @@
 
 ## aloglu/bookshelf
 
-The shelf and the open book in `static/js/shelf/` (`model.js`, `shelf.js`, `reader.js`) are ported from the visitor's view of [aloglu/bookshelf](https://github.com/aloglu/bookshelf), under this license:
+The shelf and the open book in `static/js/shelf/` (`model.js`, `reader.js`, and what a spine says in `shelf.js`) are ported from the visitor's view of [aloglu/bookshelf](https://github.com/aloglu/bookshelf), under this license:
 
 ```text
 MIT License
@@ -27,6 +27,10 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## goodreads-shelf.html
+
+The 3D shelf engine in `static/js/shelf/shelf.js` (placing each side of each book, the turn to face out, the spring, dragging with momentum, the ring) is ported from the `Shelf()` function in `goodreads-shelf.html`, Wesley's own file, used here at his request. Its drawn covers, fonts, Goodreads widget, saved data, header, tabs and dialog were left out.
 
 ## Abhishekjawahar/Blobtracker
 

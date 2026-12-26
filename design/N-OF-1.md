@@ -9,7 +9,7 @@ The one-line idea: a black gallery where an old computer desktop and a library m
 Wesley chose **Direction B (one ink)** as it stands. Later phases build B:
 
 - Spines in bone and gray from cover lightness; bone outlines, square cards, monospace name.
-- The whole shelf scrolls sideways inside the Reading card; there is no separate shelf room.
+- The whole shelf scrolls sideways inside the Reading card; there is no separate shelf room. (Since Phase 8 it is a 3D shelf, below.)
 - The open book shows its cover only as glyphs in the field, with no cover image.
 - The camera toggle stays, labeled `camera off` / `camera on`.
 - Card order under Spotify: Reading, then Building.
@@ -120,6 +120,27 @@ Captured from the settled WebGL `#art` canvas (foreground UI hidden, `devicePixe
 - **1280 x 800 (desktop):** `D = 1.340`
 
 Both fall within the Spehar et al. (2003) / Taylor & Spehar (2016) mid-complexity peak of `D = 1.3 to 1.5`.
+
+## Phase 8: the 3D shelf
+
+Wesley's reference is his own `goodreads-shelf.html`. He wants its format as the page's differentiator, with everything else left as it is.
+
+**Taken:** the `Shelf()` engine. Each book is a box of separately placed sides on one perspective stage; the picked book eases round to face out while the others stand spine out; drag and swipe with momentum and snapping, a sideways wheel, arrow keys and arrows; a tap brings a book forward, a second tap opens it; enough books go round as a ring.
+
+**Left out:** its colored woodcut covers, web fonts, Goodreads widget, saved data, shadow DOM, header, tabs and dialog.
+
+**Fitted to this page:**
+
+- The picked book rests 12 degrees off straight, so a sliver of its spine keeps it reading as a solid book. The reference tilts it sideways instead; here it stands level on the card's rule.
+- Books keep their own heights and thicknesses (title length and page count, as before), so the row still looks like his shelf and nobody else's.
+- Covers are printed in the page's ink. When a book opens, the ink print fades to the real cover during the flight, and back on the way home.
+- A cover of an unusual shape (a square one) is shown whole on a band of its spine color, so no title is cut off.
+- While a book is open its place on the shelf is empty, and stepping through books in the reader moves the shelf along behind it.
+- In red, cyan and paper, spine lettering is held to the same 4.5:1 contrast the build uses for bone.
+
+![The shelf on a phone](screens/phase-8-shelf-390x844.png)
+
+![A book turning](screens/phase-8-turning-390x844.png)
 
 ## Constraints carried forward
 

@@ -4,9 +4,9 @@
   Changed for this site: a CSS 3D book box over the WebGL ASCII field's cover morph, a native
   <dialog> with summary/note layout, and no editing, reading log, search links or menus.
 
-  reader.js: the open book. It lifts out of its spine (or reading list item), flies to the center
-  while turning from spine to cover in 3D, shows the title, author, and summary, steps to the
-  previous or next book, and returns to its slot in reverse when closed.
+  reader.js: the open book. It flies out of its front on the shelf (or its reading list item) to
+  the center, turning in 3D, shows the title, author, and summary, steps to the
+  previous or next book, and returns to its place in reverse when closed.
 */
 import {
   fillBook,
@@ -19,7 +19,7 @@ import {
   stopMotion,
 } from "./book3d.js";
 import { EASE, coverOf, lastName, motionOK, prefetch, splitTitle } from "./model.js";
-import { markOut, showSpine, spineOf } from "./shelf.js";
+import { focusShelf, frontOf, markOut, printOf, putBack, showOnShelf } from "./shelf.js";
 
 let dialog = null;
 let page = null;
@@ -94,8 +94,8 @@ function fill(book) {
   $(".reader-caption").textContent = `${lastName(book.author)}  ${book.year || ""}`.trim();
 
   if (list === readList) {
+    showOnShelf(book);
     markOut(book);
-    showSpine(book, false);
   } else {
     markOut(null);
   }
@@ -152,8 +152,7 @@ export async function openBook(book) {
   fill(book);
   document.dispatchEvent(new CustomEvent("shelf:open", { detail: { book } }));
 
-  const origin = originResolver ? originResolver(book) : spineOf(book);
-  const fromSpine = Boolean(spineOf(book));
+  const origin = originResolver ? originResolver(book) : frontOf(book);
   if (motionOK()) {
     dialog.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 280, easing: EASE });
     titlepageEl.animate(
@@ -163,7 +162,7 @@ export async function openBook(book) {
       ],
       { duration: 360, delay: 90, easing: EASE, fill: "backwards" }
     );
-    await flyIn(origin, fromSpine);
+    await flyIn(origin, { fromShelf: Boolean(frontOf(book)), print: printOf(book) });
   } else {
     setActive(true);
     resetPose();
@@ -194,13 +193,13 @@ function showInHand(book, direction) {
   }
 }
 
-// Put back: the 3D book returns to its slot in reverse, then the dialog closes.
+// Put back: the 3D book returns to its place in reverse, then the dialog closes.
 export async function closeBook() {
   if (!dialog.open) return;
   busy = true;
   const book = current;
-  const origin = originResolver ? originResolver(book) : spineOf(book);
-  const fromSpine = Boolean(spineOf(book));
+  const origin = originResolver ? originResolver(book) : frontOf(book);
+  const fromShelf = Boolean(frontOf(book));
   document.documentElement.classList.remove("book-deep"); // the shelf comes back for the book to go into
 
   if (motionOK()) {
@@ -215,7 +214,8 @@ export async function closeBook() {
       easing: "ease-in",
       fill: "forwards",
     });
-    await Promise.all([flyOut(origin, fromSpine), settled(titleAnim), settled(dialogAnim)]);
+    putBack(240); // it shows in its place again just as it lands
+    await Promise.all([flyOut(origin, { fromShelf, print: printOf(book) }), settled(titleAnim), settled(dialogAnim)]);
   } else {
     stopMotion();
     setActive(false);
@@ -231,7 +231,8 @@ export async function closeBook() {
   document.documentElement.classList.remove("book-open");
   current = null;
   busy = false;
-  origin?.focus();
+  if (fromShelf) focusShelf();
+  else origin?.focus();
   document.dispatchEvent(new CustomEvent("shelf:close", { detail: { book } }));
 }
 

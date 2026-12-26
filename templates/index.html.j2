@@ -103,7 +103,15 @@
 {% if finished %}
 {% if shelf %}
       <div class="shelf" data-shelf="{{ shelf_data }}" hidden>
-        <div class="shelf-row" role="group" aria-label="Read shelf, oldest to newest"></div>
+        <div class="shelf-stage" role="button" tabindex="0"></div>
+        <div class="shelf-pick">
+          <button type="button" data-move="-1" aria-label="Previous book">&larr;</button>
+          <div class="shelf-line" aria-live="polite" aria-atomic="true">
+            <p class="shelf-title"></p>
+            <p class="tiny shelf-author"></p>
+          </div>
+          <button type="button" data-move="1" aria-label="Next book">&rarr;</button>
+        </div>
       </div>
 {% endif %}
       <ul class="finished">

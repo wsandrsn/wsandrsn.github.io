@@ -14,6 +14,8 @@ const MAX_TILT_X = 24;
 const FLIP_MS = 420;
 const FLIGHT_IN_MS = 520;
 const FLIGHT_OUT_MS = 420;
+const SHELF_Y = 12; // the angle the picked book rests at on the shelf (REST in shelf.js)
+const LIST_Y = 72; // flying from the currently reading list, it starts half turned
 
 let stageEl = null;
 let bookEl = null;
@@ -27,6 +29,7 @@ let velX = 0;
 let velY = 0;
 let bookW = 180;
 let bookH = 270;
+let bookD = 24;
 let rafId = 0;
 let lastFrame = 0;
 let flipState = null; // { fromX, fromY, toX, toY, start }
@@ -134,7 +137,7 @@ export function sizeBook(book, source) {
   }
   bookW = Math.round(w);
   bookH = Math.round(h);
-  const depth = bookThickness(book);
+  const depth = (bookD = bookThickness(book));
 
   bookEl.style.setProperty("--bw", bookW + "px");
   bookEl.style.setProperty("--bh", bookH + "px");
@@ -218,58 +221,77 @@ export function flipBook() {
   startLoop();
 }
 
-function originTransform(originEl, fromSpine, targetY) {
+/*
+  Where the flight starts or ends. On the shelf the book is the size of its front there and faces
+  out; from the currently reading list it is a small book, half turned.
+*/
+function originTransform(originEl, fromShelf, targetY) {
   if (!originEl?.isConnected || !stageEl) return null;
   const from = originEl.getBoundingClientRect();
   const to = stageEl.getBoundingClientRect();
   if (!from.width || !from.height || !to.width || !to.height) return null;
   const dx = from.left + from.width / 2 - (to.left + to.width / 2);
   const dy = from.top + from.height / 2 - (to.top + to.height / 2);
-  const scale = fromSpine ? clamp(from.height / Math.max(1, bookH), 0.25, 0.9) : 0.48;
-  const angleX = fromSpine ? 0 : 6;
-  return `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0) scale(${scale.toFixed(3)}) rotateX(${angleX}deg) rotateY(${targetY.toFixed(1)}deg)`;
+  const scale = fromShelf ? clamp(from.height / Math.max(1, bookH), 0.25, 1.4) : 0.48;
+  const angleX = fromShelf ? 0 : 6;
+  // The front sits half a thickness toward the visitor; stepping back by that much lands it exactly on the shelf's.
+  const back = fromShelf ? (-bookD / 2) * scale : 0;
+  return `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, ${back.toFixed(1)}px) scale(${scale.toFixed(3)}) rotateX(${angleX}deg) rotateY(${targetY.toFixed(1)}deg)`;
 }
 
 function settled(animation) {
   return animation.finished.catch(() => {});
 }
 
-export async function flyIn(originEl, fromSpine) {
+// The shelf's one-ink print of the cover lies over the real one and fades out as the book leaves the
+// shelf (or in, as it returns). Only its opacity moves. `print` is a canvas, or null for a plain cover.
+function fadePrint(print, from, to, duration) {
+  if (!print) return () => {};
+  print.className = "book-ink-print";
+  bookEl.querySelector(".face-front").append(print);
+  print.animate([{ opacity: from }, { opacity: to }], { duration, easing: "ease-in-out", fill: "forwards" });
+  return () => print.remove();
+}
+
+export async function flyIn(originEl, { fromShelf, print }) {
   active = true;
   resetPose();
   if (!motionOK() || !bookEl) return;
-  const startY = fromSpine ? 90 : 72;
-  const startPose = originTransform(originEl, fromSpine, startY);
+  const startPose = originTransform(originEl, fromShelf, fromShelf ? SHELF_Y : LIST_Y);
   if (!startPose) return;
   const endPose = `translate3d(0, 0, 0) scale(1) rotateX(${REST_X}deg) rotateY(${REST_Y}deg)`;
+  const removePrint = fadePrint(print, 1, 0, FLIGHT_IN_MS);
   const anim = bookEl.animate(
     [
-      { transform: startPose, opacity: 0.72 },
+      { transform: startPose, opacity: fromShelf ? 1 : 0.72 },
       { transform: endPose, opacity: 1 },
     ],
     { duration: FLIGHT_IN_MS, easing: EASE }
   );
   await settled(anim);
+  removePrint();
   applyPose();
 }
 
-export async function flyOut(originEl, fromSpine) {
+export async function flyOut(originEl, { fromShelf, print }) {
   stopMotion();
   active = false;
   if (!motionOK() || !bookEl) return;
-  const endY = nearestAngle(rotY, fromSpine ? 90 : 72);
-  const endPose = originTransform(originEl, fromSpine, endY);
+  const endY = nearestAngle(rotY, fromShelf ? SHELF_Y : LIST_Y);
+  const endPose = originTransform(originEl, fromShelf, endY);
   if (!endPose) return;
   const startPose = `translate3d(0, 0, 0) scale(1) rotateX(${rotX.toFixed(2)}deg) rotateY(${rotY.toFixed(2)}deg)`;
+  const removePrint = fadePrint(print, 0, 1, FLIGHT_OUT_MS * 0.7);
   const anim = bookEl.animate(
     [
       { transform: startPose, opacity: 1 },
-      { transform: endPose, opacity: 0.65 },
+      { transform: endPose, opacity: fromShelf ? 1 : 0.65 },
     ],
     { duration: FLIGHT_OUT_MS, easing: "cubic-bezier(.5, 0, .3, 1)", fill: "forwards" }
   );
   await settled(anim);
   anim.cancel();
+  removePrint();
 }
 
 export function setActive(isActive) {

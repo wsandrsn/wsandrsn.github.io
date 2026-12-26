@@ -119,8 +119,6 @@ def test_3d_book_css_and_visibility_pause():
         "perspective:",
         "preserve-3d",
         "backface-visibility: hidden",
-        ".slot.part-left",
-        ".slot.part-right",
         "@media (min-width: 720px)",
     ):
         assert token in css, f"Missing CSS rule token: {token}"

@@ -1,14 +1,14 @@
 /*
   main.js: starts the shelf and the currently reading book viewer. It loads shelf.json (written by
-  scripts/build.py from Wesley's Goodreads export and content/summaries.toml), puts the spines in
-  the Reading card, wires the currently reading titles to open the same way, and keeps the open
+  scripts/build.py from Wesley's Goodreads export and content/summaries.toml), puts the 3D
+  shelf in the Reading card, wires the currently reading titles to open the same way, and keeps the open
   book in step with the address: #book/<id> opens that book, so any one book can be linked to, and
   the phone's back gesture (or the browser's Back button) closes it.
 
   Without JavaScript none of this runs, and the plain lists of books stay on the page.
 */
-import { motionOK, prefetch, shelfBooks } from "./model.js";
-import { markOut, mountShelf, spineOf } from "./shelf.js";
+import { prefetch, shelfBooks, splitTitle } from "./model.js";
+import { frontOf, mountShelf, moveBy } from "./shelf.js";
 import { closeBook, isOpen, mountReader, openBook, showInHand } from "./reader.js";
 
 const ADDRESS = /^#book\/([A-Za-z0-9_-]+)$/;
@@ -38,20 +38,8 @@ function follow(direction) {
   });
 }
 
-// A tap or upward drag on a spine adds a history entry, so Back closes the book again.
-function openFromSpine(book, spine, alreadyLifted) {
-  if (isOpen()) return;
-  markOut(book);
-  const go = () => {
-    window.history.pushState({ shelf: true }, "", "#book/" + book.id);
-    follow();
-  };
-  if (motionOK() && !alreadyLifted) window.setTimeout(go, 190);
-  else go();
-}
-
-// Tapping one of the currently reading books opens it in the same 3D viewer.
-function openFromReading(book) {
+// Opening adds a history entry, so Back closes the book again.
+function openFromPage(book) {
   if (isOpen()) return;
   window.history.pushState({ shelf: true }, "", "#book/" + book.id);
   follow();
@@ -73,8 +61,38 @@ function close() {
   }
 }
 
+// What a book flies out of: its front on the shelf, or its title in the currently reading list.
 function originOf(book) {
-  return spineOf(book) || (book ? readingLinks.get(book.id) || null : null);
+  return frontOf(book) || (book ? readingLinks.get(book.id) || null : null);
+}
+
+/*
+  Fills in the shelf and the line under it. The line changes as books go by, but a screen reader is
+  only told once the shelf has settled (aria-busy).
+*/
+function startShelf(shelfBox) {
+  const stage = shelfBox.querySelector(".shelf-stage");
+  const line = shelfBox.querySelector(".shelf-line");
+  const title = shelfBox.querySelector(".shelf-title");
+  const author = shelfBox.querySelector(".shelf-author");
+  shelfBox.hidden = false;
+  shelfBox.closest(".card, .panel")?.classList.add("has-shelf");
+
+  stage.addEventListener("shelf:moving", (event) => line.setAttribute("aria-busy", String(event.detail)));
+  shelfBox.querySelectorAll("[data-move]").forEach((button) => {
+    button.hidden = books.length < 2;
+    button.addEventListener("click", () => moveBy(Number(button.dataset.move)));
+  });
+
+  // The timeline runs oldest to newest, so the most recently finished book is the last one.
+  mountShelf(stage, books, books.length - 1, {
+    pick(book) {
+      title.textContent = splitTitle(book.title)[0];
+      author.textContent = book.author;
+      stage.setAttribute("aria-label", `Open ${book.title} by ${book.author}`);
+    },
+    open: openFromPage,
+  });
 }
 
 async function start() {
@@ -100,20 +118,14 @@ async function start() {
       // Let modified clicks (new tab/window) follow the Goodreads URL naturally.
       if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button > 0) return;
       event.preventDefault();
-      openFromReading(book);
+      openFromPage(book);
     });
   });
 
   mountReader(dialog, { read: books, reading }, { onStep: step, onClose: close, originOf });
 
-  if (books.length) {
-    const shelfBox = document.querySelector(".shelf");
-    if (shelfBox) {
-      shelfBox.hidden = false;
-      shelfBox.closest(".card, .panel")?.classList.add("has-shelf");
-      mountShelf(shelfBox.querySelector(".shelf-row"), books, openFromSpine);
-    }
-  }
+  const shelfBox = document.querySelector(".shelf");
+  if (books.length && shelfBox) startShelf(shelfBox);
 
   window.addEventListener("popstate", () => follow());
   window.addEventListener("hashchange", () => follow());
